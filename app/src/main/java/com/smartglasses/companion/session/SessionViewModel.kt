@@ -371,6 +371,7 @@ class SessionViewModel(application: Application) : AndroidViewModel(application)
             "audio_chunk" -> {
                 val payload = message.string("payload") ?: message.string("data") ?: return
                 val seq = message.int("sequence") ?: 0
+                Log.i(TAG, "audio_chunk seq=$seq b64=${payload.length} turn=$turnId")
                 player.bufferChunk(payload, "turn-$turnId", seq)
             }
             "transcript_update" -> {
@@ -391,7 +392,9 @@ class SessionViewModel(application: Application) : AndroidViewModel(application)
                 _ui.update { it.copy(phase = ConversationPhase.Thinking, currentText = "") }
             }
             "turn_end" -> {
-                message.string("transcript")?.let { addTranscript("assistant", it) }
+                val reply = message.string("transcript").orEmpty()
+                Log.i(TAG, "turn_end turn=$turnId chars=${reply.length}")
+                if (reply.isNotBlank()) addTranscript("assistant", reply)
                 sendingAudio = false
                 resumeJob?.cancel()
                 _ui.update { it.copy(phase = ConversationPhase.Responding, currentText = "") }

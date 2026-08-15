@@ -10,7 +10,11 @@ Sessions and **Loopback test** fail closed unless Android’s communication devi
 
 HFP is 8 kHz and suppresses other talkers — that is beamforming, not a broken mic. Replies (and loopback) play on the same SCO route (glasses speakers), not the phone earpiece.
 
-To isolate audio from the agent: Voice tab → **Loopback test**. If you hear yourself in the glasses, capture and playback are fine and the problem is the sidecar or STT/TTS.
+To isolate capture from agent TTS: Voice tab → **Loopback test**. Loopback writes raw PCM. Agent replies are base64 `audio_chunk`s played on `turn_end`. If loopback works but a session is silent, filter Logcat with `PcmPlayer|SessionController`. No `audio_chunk` means the socket dropped audio. `Playing turn … pcmBytes=` then silence is HFP/volume.
+
+## Transcript shows but glasses stay silent
+
+Same Logcat filter. Confirm the adapter is sending `audio_chunk` then `turn_end`, and that the glasses HFP route is still up (A2DP music can steal it).
 
 ## Glasses connected in Bluetooth but camera fails
 

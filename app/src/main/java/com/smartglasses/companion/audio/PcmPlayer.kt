@@ -5,6 +5,7 @@ import android.media.AudioFormat
 import android.media.AudioTrack
 import android.util.Base64
 import android.util.Log
+import java.io.ByteArrayOutputStream
 import kotlin.concurrent.thread
 
 private const val TAG = "PcmPlayer"
@@ -37,17 +38,18 @@ class PcmPlayer {
 
     fun playTurn(turnId: String) {
         val chunks = turnChunks.remove(turnId) ?: run {
-            Log.d(TAG, "No buffered chunks for turn $turnId")
+            Log.w(TAG, "No buffered chunks for turn $turnId — text may show with no audio")
             onPlaybackComplete?.invoke()
             return
         }
-        val joined =
-            chunks.filterNotNull().joinToString(separator = "")
-        if (joined.isBlank()) {
+        val pcm = decodeChunks(chunks)
+        if (pcm.isEmpty()) {
+            Log.w(TAG, "Turn $turnId had chunks but no decodable PCM")
             onPlaybackComplete?.invoke()
             return
         }
-        playBase64(joined)
+        Log.i(TAG, "Playing turn $turnId pcmBytes=${pcm.size}")
+        playPcm(pcm)
     }
 
     fun interrupt() {
@@ -134,22 +136,32 @@ class PcmPlayer {
         Log.d(TAG, "Loopback playback stopped")
     }
 
-    private fun playBase64(base64: String) {
-        interruptQuiet()
-        val pcm =
+    private fun decodeChunks(chunks: Array<String?>): ByteArray {
+        val out = ByteArrayOutputStream()
+        for (encoded in chunks) {
+            if (encoded.isNullOrBlank()) continue
             try {
-                Base64.decode(base64, Base64.NO_WRAP)
+                out.write(Base64.decode(encoded, Base64.NO_WRAP))
             } catch (e: Exception) {
-                Log.e(TAG, "Bad PCM payload", e)
-                onPlaybackComplete?.invoke()
-                return
+                Log.e(TAG, "Bad PCM chunk", e)
             }
+        }
+        return out.toByteArray()
+    }
+
+    private fun playPcm(pcm: ByteArray) {
+        interruptQuiet()
         val minBuf =
             AudioTrack.getMinBufferSize(
                 SAMPLE_RATE,
                 AudioFormat.CHANNEL_OUT_MONO,
                 AudioFormat.ENCODING_PCM_16BIT,
             )
+        if (minBuf <= 0) {
+            Log.e(TAG, "AudioTrack min buffer invalid: $minBuf")
+            onPlaybackComplete?.invoke()
+            return
+        }
         val created =
             AudioTrack.Builder()
                 .setAudioAttributes(
@@ -165,9 +177,15 @@ class PcmPlayer {
                         .setChannelMask(AudioFormat.CHANNEL_OUT_MONO)
                         .build(),
                 )
-                .setBufferSizeInBytes(maxOf(minBuf, pcm.size))
+                .setBufferSizeInBytes(maxOf(minBuf, SAMPLE_RATE * 2 / 5))
                 .setTransferMode(AudioTrack.MODE_STREAM)
                 .build()
+        if (created.state != AudioTrack.STATE_INITIALIZED) {
+            Log.e(TAG, "Playback AudioTrack not initialized")
+            created.release()
+            onPlaybackComplete?.invoke()
+            return
+        }
         track = created
         cancelled = false
         playing = true
@@ -182,11 +200,11 @@ class PcmPlayer {
                         if (written <= 0) break
                         offset += written
                     }
+                    // write() finishing is not playback. The old remaining-ms
+                    // math treated bytes written as time already heard, then
+                    // stop()'d the track in ~60ms — glasses got silence.
                     if (playing) {
-                        // Drain remaining playback roughly.
-                        val ms = (pcm.size / 2) * 1000 / SAMPLE_RATE
-                        val remaining = (ms - (offset / 2 * 1000 / SAMPLE_RATE)).coerceAtLeast(0)
-                        Thread.sleep(remaining.toLong().coerceAtMost(30_000))
+                        drainPlayback(created, pcm.size / 2)
                     }
                 } catch (e: Exception) {
                     Log.e(TAG, "Playback error", e)
@@ -198,6 +216,22 @@ class PcmPlayer {
                     if (finished) onPlaybackComplete?.invoke()
                 }
             }
+    }
+
+    private fun drainPlayback(output: AudioTrack, totalFrames: Int) {
+        val durationMs = (totalFrames * 1000L / SAMPLE_RATE).coerceAtMost(30_000)
+        val deadline = System.currentTimeMillis() + durationMs
+        Log.i(TAG, "Draining playback frames=$totalFrames durationMs=$durationMs")
+        while (playing && System.currentTimeMillis() < deadline) {
+            val head =
+                try {
+                    output.playbackHeadPosition
+                } catch (_: Exception) {
+                    -1
+                }
+            if (head >= totalFrames - 1) break
+            Thread.sleep(20)
+        }
     }
 
     private fun interruptQuiet() {
