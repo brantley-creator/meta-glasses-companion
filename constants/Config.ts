@@ -1,0 +1,20 @@
+export const Config = {
+  WS_URL: process.env.EXPO_PUBLIC_WS_URL || '',
+  AUTH_TOKEN: process.env.EXPO_PUBLIC_AUTH_TOKEN || '',
+
+  DEVICE_ID: 'android-v1',
+  APP_VERSION: 'v1',
+
+  AUDIO_SAMPLE_RATE: 16000,
+  AUDIO_SAMPLE_RATE_BT: 8000,
+  AUDIO_CHANNELS: 1 as const,
+  AUDIO_ENCODING: 'pcm_16bit' as const,
+  AUDIO_MIME_TYPE: 'audio/pcm',
+
+  AUDIO_INTERVAL_MS: 500,
+  AUDIO_INTERVAL_MS_FALLBACK: 500,
+
+  PLAYBACK_SAMPLE_RATE: 16000,
+
+  PHOTO_QUALITY: 80,
+};
