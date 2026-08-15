@@ -44,7 +44,6 @@ Do this:
 PASTE INTO GLASSES COMPANION → SETTINGS
 WebSocket URL: …
 Adapter auth token: …
-Harness chip to tap: OpenClaw | Hermes | HTTP /v1 | Custom WebSocket
 Notes: (Tailscale required / echo mode / STT missing / etc.)
 ```
 
@@ -52,7 +51,7 @@ Notes: (Tailscale required / echo mode / STT missing / etc.)
 
 1. Sideload the Android app if you have not ([getting started](../getting-started.md)).
 2. Pair glasses ([glasses setup](../glasses-setup.md)).
-3. Open **Settings**, tap the harness chip it named, paste **WebSocket URL** and **Adapter auth token**, save.
+3. Open **Settings**, paste **WebSocket URL** and **Adapter auth token**, tap **Save connection**.
 4. Start a session on the Voice tab.
 
 If it printed `echo` mode, glasses audio works but there is no agent yet. Re-run the prompt after STT/TTS keys and the harness HTTP API are available.

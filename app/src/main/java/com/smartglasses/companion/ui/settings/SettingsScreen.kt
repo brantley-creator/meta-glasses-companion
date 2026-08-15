@@ -5,7 +5,6 @@ import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -15,11 +14,11 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Switch
@@ -27,14 +26,18 @@ import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
@@ -43,49 +46,18 @@ import com.smartglasses.companion.data.AppSettings
 import com.smartglasses.companion.ui.theme.Accent
 import com.smartglasses.companion.ui.theme.Background
 import com.smartglasses.companion.ui.theme.Border
+import com.smartglasses.companion.ui.theme.Success
 import com.smartglasses.companion.ui.theme.Surface
 import com.smartglasses.companion.ui.theme.SurfaceElevated
 import com.smartglasses.companion.ui.theme.TextMuted
 import com.smartglasses.companion.ui.theme.TextPrimary
 import com.smartglasses.companion.ui.theme.TextSecondary
-
-private data class HarnessPreset(
-    val id: String,
-    val label: String,
-    val help: String,
-    val urlHint: String,
-)
-
-private val PRESETS =
-    listOf(
-        HarnessPreset(
-            id = "openclaw",
-            label = "OpenClaw",
-            help = "Give your OpenClaw agent the setup prompt from the repo. Paste the sidecar URL it prints (port 7443), not gateway 18789.",
-            urlHint = "ws://100.x.x.x:7443",
-        ),
-        HarnessPreset(
-            id = "hermes",
-            label = "Hermes",
-            help = "Give Hermes the setup prompt from the repo. The phone token is GLASSES_ADAPTER_TOKEN, not API_SERVER_KEY.",
-            urlHint = "ws://100.x.x.x:7443",
-        ),
-        HarnessPreset(
-            id = "openai",
-            label = "HTTP /v1",
-            help = "Give your harness the setup prompt from the repo (any OpenAI-compatible /v1). The sidecar still owns STT/TTS and the glasses WebSocket.",
-            urlHint = "ws://100.x.x.x:7443",
-        ),
-        HarnessPreset(
-            id = "custom",
-            label = "Custom WebSocket",
-            help = "Your own server that speaks the glasses protocol (session_start, audio_chunk, turn_end). URL and Bearer token are still required.",
-            urlHint = "wss://adapter.example",
-        ),
-    )
+import com.smartglasses.companion.ui.theme.Warning
+import kotlinx.coroutines.delay
 
 private const val SETUP_PROMPT_DOCS =
     "https://github.com/brantley-creator/meta-glasses-companion/blob/main/docs/harnesses/setup-prompt.md"
+private const val URL_HINT = "ws://100.x.x.x:7443"
 
 @Composable
 fun SettingsScreen(
@@ -95,10 +67,37 @@ fun SettingsScreen(
     onRequestWearableCamera: () -> Unit,
 ) {
     val context = LocalContext.current
+    val focusManager = LocalFocusManager.current
     var url by remember(settings.wsUrl) { mutableStateOf(settings.wsUrl) }
     var token by remember(settings.authToken) { mutableStateOf(settings.authToken) }
     var showToken by remember { mutableStateOf(false) }
-    val preset = PRESETS.firstOrNull { it.id == settings.harnessId } ?: PRESETS.last()
+    var saveMessage by remember { mutableStateOf<String?>(null) }
+    var saveTick by remember { mutableIntStateOf(0) }
+    val trimmedUrl = url.trim()
+    val trimmedToken = token.trim()
+    val unsaved = trimmedUrl != settings.wsUrl || trimmedToken != settings.authToken
+
+    LaunchedEffect(saveTick) {
+        if (saveTick == 0) return@LaunchedEffect
+        delay(2_500)
+        saveMessage = null
+    }
+
+    fun saveConnection() {
+        val nextUrl = url.trim()
+        val nextToken = token.trim()
+        url = nextUrl
+        token = nextToken
+        onUpdate { it.copy(wsUrl = nextUrl, authToken = nextToken) }
+        focusManager.clearFocus()
+        saveMessage =
+            when {
+                nextUrl.isBlank() || nextToken.isBlank() ->
+                    "Saved. URL and token are both required to start a session."
+                else -> "Connection saved."
+            }
+        saveTick++
+    }
 
     val fieldColors =
         OutlinedTextFieldDefaults.colors(
@@ -122,74 +121,88 @@ fun SettingsScreen(
         Text("Settings", color = TextPrimary, fontSize = 24.sp, fontWeight = FontWeight.SemiBold)
         Spacer(Modifier.height(20.dp))
 
-        SectionTitle("Harness")
+        SectionTitle("Adapter connection")
         Text(
-            "This phone talks to a small adapter, not to OpenClaw/Hermes directly. Easiest path: give your harness the setup prompt, then paste the URL and token it prints.",
+            "Paste the sidecar WebSocket URL and adapter token. This phone speaks only the glasses protocol — not OpenClaw, Hermes, or any other harness. Do not use port 18789.",
             color = TextMuted,
             fontSize = 12.sp,
             modifier = Modifier.padding(bottom = 8.dp),
-        )
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-            PRESETS.take(2).forEach { item ->
-                HarnessChip(item.label, selected = preset.id == item.id) {
-                    onUpdate { it.copy(harnessId = item.id) }
-                }
-            }
-        }
-        Spacer(Modifier.height(8.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-            PRESETS.drop(2).forEach { item ->
-                HarnessChip(item.label, selected = preset.id == item.id) {
-                    onUpdate { it.copy(harnessId = item.id) }
-                }
-            }
-        }
-        Text(
-            preset.help,
-            color = TextSecondary,
-            fontSize = 12.sp,
-            modifier = Modifier.padding(top = 10.dp),
         )
         TextButton(onClick = {
             context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(SETUP_PROMPT_DOCS)))
         }) {
             Text("Copy the setup prompt", color = Accent)
         }
-
-        SectionTitle("Adapter connection")
         OutlinedTextField(
             value = url,
-            onValueChange = { url = it },
+            onValueChange = {
+                url = it
+                saveMessage = null
+            },
             label = { Text("WebSocket URL") },
-            placeholder = { Text(preset.urlHint) },
+            placeholder = { Text(URL_HINT) },
             modifier = Modifier.fillMaxWidth(),
             colors = fieldColors,
             singleLine = true,
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
         )
-        TextButton(onClick = { onUpdate { it.copy(wsUrl = url.trim()) } }) {
-            Text("Save URL", color = Accent)
-        }
+        Spacer(Modifier.height(12.dp))
         OutlinedTextField(
             value = token,
-            onValueChange = { token = it },
+            onValueChange = {
+                token = it
+                saveMessage = null
+            },
             label = { Text("Adapter auth token") },
             modifier = Modifier.fillMaxWidth(),
             colors = fieldColors,
             singleLine = true,
             visualTransformation = if (showToken) VisualTransformation.None else PasswordVisualTransformation(),
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+            keyboardActions = KeyboardActions(onDone = { saveConnection() }),
             trailingIcon = {
                 TextButton(onClick = { showToken = !showToken }) {
                     Text(if (showToken) "Hide" else "Show", color = Accent, fontSize = 12.sp)
                 }
             },
         )
-        TextButton(onClick = { onUpdate { it.copy(authToken = token.trim()) } }) {
-            Text("Save token", color = Accent)
+        Spacer(Modifier.height(12.dp))
+        Button(
+            onClick = { saveConnection() },
+            enabled = unsaved,
+            colors =
+                ButtonDefaults.buttonColors(
+                    containerColor = Accent,
+                    contentColor = Background,
+                    disabledContainerColor = SurfaceElevated,
+                    disabledContentColor = TextMuted,
+                ),
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(12.dp),
+        ) {
+            Text(if (unsaved) "Save connection" else "Saved")
+        }
+        saveMessage?.let { message ->
+            Text(
+                message,
+                color = Success,
+                fontSize = 13.sp,
+                modifier = Modifier.padding(top = 8.dp),
+            )
+        }
+        if (unsaved) {
+            Text(
+                "Unsaved changes. Tap Save connection, or they will be lost if you leave Settings.",
+                color = Warning,
+                fontSize = 12.sp,
+                modifier = Modifier.padding(top = 8.dp),
+            )
         }
         Text(
             "URL and token are both required. The app sends Authorization: Bearer only. Use the sidecar token, not the harness’s own API key.",
             color = TextMuted,
             fontSize = 12.sp,
+            modifier = Modifier.padding(top = 8.dp),
         )
 
         Spacer(Modifier.height(20.dp))
@@ -250,22 +263,6 @@ fun SettingsScreen(
             modifier = Modifier.padding(top = 8.dp),
         )
     }
-}
-
-@Composable
-private fun HarnessChip(label: String, selected: Boolean, onClick: () -> Unit) {
-    FilterChip(
-        selected = selected,
-        onClick = onClick,
-        label = { Text(label) },
-        colors =
-            FilterChipDefaults.filterChipColors(
-                selectedContainerColor = Accent,
-                selectedLabelColor = Background,
-                containerColor = SurfaceElevated,
-                labelColor = TextPrimary,
-            ),
-    )
 }
 
 @Composable

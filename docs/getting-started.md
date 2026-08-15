@@ -87,7 +87,7 @@ cp .env.example .env
 python -m glasses_adapter
 ```
 
-In Settings, pick **OpenClaw**, **Hermes**, **HTTP /v1**, or **Custom WebSocket** (hints only). Debug APK allows Tailscale `ws://`. Prefer `wss://` when you have Tailscale Serve.
+In Settings, paste the sidecar **WebSocket URL** and **adapter token**, then **Save connection**. Debug APK allows Tailscale `ws://`. Prefer `wss://` when you have Tailscale Serve.
 
 Then start a session. Confirm glasses audio with **Loopback test** first if you have not already.
 
