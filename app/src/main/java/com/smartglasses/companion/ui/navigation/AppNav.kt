@@ -19,7 +19,6 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
-import com.smartglasses.companion.data.SessionState
 import com.smartglasses.companion.session.SessionViewModel
 import com.smartglasses.companion.ui.history.HistoryScreen
 import com.smartglasses.companion.ui.settings.SettingsScreen
@@ -72,17 +71,9 @@ fun AppNav(
             composable("voice") {
                 VoiceScreen(
                     state = ui,
-                    onToggle = {
-                        if (
-                            ui.sessionState == SessionState.Active ||
-                                ui.sessionState == SessionState.Connecting ||
-                                ui.sessionState == SessionState.Loopback
-                        ) {
-                            viewModel.stopSession()
-                        } else {
-                            viewModel.startSession()
-                        }
-                    },
+                    onStart = viewModel::startSession,
+                    onStop = viewModel::stopSession,
+                    onTapWhileActive = viewModel::onMicTapWhileListening,
                     onLoopback = viewModel::startLoopback,
                     onRefreshMic = viewModel::refreshMicStatus,
                 )

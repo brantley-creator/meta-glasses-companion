@@ -2,6 +2,7 @@ package com.smartglasses.companion
 
 import android.Manifest
 import android.content.pm.PackageManager
+import android.os.Build
 import android.os.Bundle
 import android.util.Log
 import androidx.activity.ComponentActivity
@@ -64,11 +65,14 @@ class MainActivity : ComponentActivity() {
 
     private fun requestAndroidPermissionsIfNeeded() {
         val needed =
-            arrayOf(
-                Manifest.permission.RECORD_AUDIO,
-                Manifest.permission.BLUETOOTH_CONNECT,
-                Manifest.permission.BLUETOOTH_SCAN,
-            )
+            buildList {
+                add(Manifest.permission.RECORD_AUDIO)
+                add(Manifest.permission.BLUETOOTH_CONNECT)
+                add(Manifest.permission.BLUETOOTH_SCAN)
+                if (Build.VERSION.SDK_INT >= 33) {
+                    add(Manifest.permission.POST_NOTIFICATIONS)
+                }
+            }.toTypedArray()
         val missing =
             needed.filter {
                 ContextCompat.checkSelfPermission(this, it) != PackageManager.PERMISSION_GRANTED

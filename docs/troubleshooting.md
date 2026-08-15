@@ -4,6 +4,10 @@
 
 The Meta Android SDK is on GitHub Packages. Set `GITHUB_TOKEN` (classic PAT, `read:packages`) in the environment or `local.properties` as `github_token=...`, then Gradle sync / `./gradlew assembleDebug`.
 
+## Session dies after locking the phone
+
+A live session needs the **Listening on glasses** notification (microphone foreground service). Allow notifications for the app. In Settings tap **Allow listening with the screen off**. On Samsung, add the app to **Never sleeping apps** / disable battery optimization. Swiping the app away from Recents should not stop it (`stopWithTask=false`); **End** on the notification will.
+
 ## Glasses microphone not routed
 
 Sessions and **Loopback test** fail closed unless Android’s communication device is a Bluetooth SCO headset that looks like Meta / Ray-Ban glasses (or the only SCO device). Disconnect other Bluetooth headsets. Enable **Settings → Phone mic (debug)** only for desk testing without glasses.

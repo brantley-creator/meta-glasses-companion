@@ -35,6 +35,8 @@ Sessions **fail closed** unless the glasses SCO device is the active communicati
 
 The Voice tab **Loopback test** routes HFP and plays captured PCM back on the glasses speakers. It does not open a WebSocket. Use it to verify mic/speakers before a harness.
 
+Agent sessions run in a **microphone foreground service** (`SessionService`) so they survive Home / lock screen. Do not tear the socket or `AudioRecord` down in `ViewModel.onCleared`. Camera stays gated and may `PAUSE` in the background — do not force-restart a `PAUSED` DAT session.
+
 Keep Bluetooth-only fallback: if `Wearables.initialize` fails, voice must still work. Camera stays gated.
 
 ## Harness setup (for humans, not DAT)

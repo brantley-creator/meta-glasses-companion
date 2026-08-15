@@ -1,4 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Glasses Companion</string>
+    <string name="session_notif_channel">Glasses session</string>
+    <string name="session_notif_channel_desc">Shown while the glasses microphone is live. Tap End to stop.</string>
+    <string name="session_notif_title">Listening on glasses</string>
+    <string name="session_notif_listening">Speak — replies play in the glasses. Phone can be locked.</string>
+    <string name="session_notif_thinking">Processing your request…</string>
+    <string name="session_notif_speaking">Agent is speaking</string>
+    <string name="session_notif_working">Agent is working…</string>
+    <string name="session_notif_end">End</string>
 </resources>

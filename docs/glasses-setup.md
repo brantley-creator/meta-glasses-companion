@@ -38,6 +38,8 @@ Pairing path in the app: **Settings → Bluetooth settings**.
 
 **Loopback test:** on the Voice tab, tap **Loopback test** (no sidecar needed). Speak. Your own voice should play in the glasses. That proves this app’s HFP capture and playback before you connect an agent.
 
+After you start an agent session, a **Listening on glasses** notification stays up. You can lock the phone. Hold the in-app stop button, or tap **End** on the notification. Camera/DAT is not kept alive in the background.
+
 Voice works in **Bluetooth-only mode** even if Meta SDK registration fails (no App ID, or `Wearables.initialize` errors). Camera commands will return a failure transcript.
 
 ### 2. DAT registration — camera / photos

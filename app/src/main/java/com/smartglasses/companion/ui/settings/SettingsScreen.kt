@@ -3,6 +3,7 @@ package com.smartglasses.companion.ui.settings
 import android.app.Activity
 import android.content.Intent
 import android.net.Uri
+import android.os.PowerManager
 import android.provider.Settings
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
@@ -36,6 +37,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -224,6 +227,65 @@ fun SettingsScreen(
         )
 
         Spacer(Modifier.height(20.dp))
+        SectionTitle("Pocket mode")
+        val lifecycle = LocalLifecycleOwner.current.lifecycle
+        val lifecycleState by lifecycle.currentStateFlow.collectAsStateWithLifecycle()
+        val power = context.getSystemService(PowerManager::class.java)
+        val screenOffAllowed =
+            remember(lifecycleState) {
+                power.isIgnoringBatteryOptimizations(context.packageName)
+            }
+        Text(
+            if (screenOffAllowed) {
+                "Screen-off listening is allowed for this app."
+            } else {
+                "Android may kill the session when you lock the phone until you allow it below."
+            },
+            color = if (screenOffAllowed) Success else Warning,
+            fontSize = 12.sp,
+            modifier = Modifier.padding(bottom = 8.dp),
+        )
+        Button(
+            onClick = {
+                context.startActivitySafely(
+                    Intent(
+                        Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
+                        Uri.parse("package:${context.packageName}"),
+                    ),
+                    fallback = Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS),
+                )
+            },
+            colors = ButtonDefaults.buttonColors(containerColor = Accent, contentColor = Background),
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(12.dp),
+        ) {
+            Text("Allow listening with the screen off")
+        }
+        Spacer(Modifier.height(8.dp))
+        Button(
+            onClick = {
+                context.startActivitySafely(
+                    Intent(
+                        Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                        Uri.parse("package:${context.packageName}"),
+                    ),
+                    fallback = Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS),
+                )
+            },
+            colors = ButtonDefaults.buttonColors(containerColor = SurfaceElevated, contentColor = TextPrimary),
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(12.dp),
+        ) {
+            Text("Open Android battery settings")
+        }
+        Text(
+            "First button: system prompt to ignore battery optimizations. Second: this app’s Android page — on Samsung open Battery and set Unrestricted, or add the app under Never sleeping apps.",
+            color = TextMuted,
+            fontSize = 12.sp,
+            modifier = Modifier.padding(top = 8.dp),
+        )
+
+        Spacer(Modifier.height(20.dp))
         SectionTitle("Meta glasses")
         Button(
             onClick = {
@@ -294,4 +356,12 @@ private fun SettingsToggle(label: String, checked: Boolean, onCheckedChange: (Bo
         )
     }
     Spacer(Modifier.height(8.dp))
+}
+
+private fun android.content.Context.startActivitySafely(intent: Intent, fallback: Intent) {
+    try {
+        startActivity(intent)
+    } catch (_: Exception) {
+        startActivity(fallback)
+    }
 }

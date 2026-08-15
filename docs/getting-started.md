@@ -91,4 +91,6 @@ In Settings, paste the sidecar **WebSocket URL** and **adapter token**, then **S
 
 Then start a session. Confirm glasses audio with **Loopback test** first if you have not already.
 
+A live agent session keeps a **Listening on glasses** notification so you can lock the phone and keep talking. Hold the red button or tap **End** on that notification to stop. In Settings, tap **Allow listening with the screen off** (Samsung: also Never sleeping apps) or the OS may still kill the session in a pocket.
+
 Sessions will not start unless the glasses HFP microphone is routed, unless you enable **Phone mic (debug)** for desk testing.

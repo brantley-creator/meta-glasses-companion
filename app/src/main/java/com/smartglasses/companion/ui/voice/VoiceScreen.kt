@@ -1,7 +1,10 @@
 package com.smartglasses.companion.ui.voice
 
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -10,13 +13,14 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Mic
 import androidx.compose.material.icons.outlined.Stop
-import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -24,6 +28,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -48,10 +53,13 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun VoiceScreen(
     state: SessionUiState,
-    onToggle: () -> Unit,
+    onStart: () -> Unit,
+    onStop: () -> Unit,
+    onTapWhileActive: () -> Unit,
     onLoopback: () -> Unit,
     onRefreshMic: () -> Unit,
 ) {
@@ -115,6 +123,14 @@ fun VoiceScreen(
                 modifier = Modifier.padding(top = 12.dp),
             )
         }
+        if (state.holdToEndHint) {
+            Text(
+                text = "Hold the button to end, or tap End on the notification.",
+                color = Warning,
+                fontSize = 13.sp,
+                modifier = Modifier.padding(top = 12.dp),
+            )
+        }
 
         if (state.transcript.isEmpty() && state.currentText.isBlank()) {
             Column(
@@ -147,27 +163,40 @@ fun VoiceScreen(
 
         val buttonLabel =
             when {
-                connecting -> "Connecting..."
+                connecting -> "Connecting... tap to cancel"
                 loopback -> "Tap to end loopback"
                 !active -> "Tap to start"
-                state.phase == ConversationPhase.Working -> "Agent is working..."
-                state.phase == ConversationPhase.Thinking -> "Agent is thinking..."
-                state.phase == ConversationPhase.Responding -> "Agent is speaking — tap to end"
-                else -> "Tap to end conversation"
+                else -> "Hold to end · or use the notification"
             }
 
         Column(
             modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            FloatingActionButton(
-                onClick = onToggle,
-                containerColor = if (active || loopback) Error else Accent,
-                contentColor = Background,
+            Box(
+                modifier =
+                    Modifier
+                        .size(64.dp)
+                        .clip(CircleShape)
+                        .background(if (active || loopback) Error else Accent)
+                        .combinedClickable(
+                            onClick = {
+                                when {
+                                    active -> onTapWhileActive()
+                                    connecting || loopback -> onStop()
+                                    else -> onStart()
+                                }
+                            },
+                            onLongClick = {
+                                if (active || connecting || loopback) onStop()
+                            },
+                        ),
+                contentAlignment = Alignment.Center,
             ) {
                 Icon(
                     imageVector = if (active || loopback) Icons.Outlined.Stop else Icons.Outlined.Mic,
                     contentDescription = buttonLabel,
+                    tint = Background,
                 )
             }
             Spacer(Modifier.height(8.dp))
@@ -226,7 +255,7 @@ private fun EmptyState(
         }
         else -> {
             title = "Listening..."
-            subtitle = "Speak through your glasses mic"
+            subtitle = "Speak through your glasses. You can lock the phone — a notification stays up. Hold the button or tap End there to stop."
         }
     }
     Text(title, color = color, fontSize = 22.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)

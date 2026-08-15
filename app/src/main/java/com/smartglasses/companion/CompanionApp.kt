@@ -8,6 +8,7 @@ import com.smartglasses.companion.audio.PcmRecorder
 import com.smartglasses.companion.data.HistoryStore
 import com.smartglasses.companion.data.SettingsStore
 import com.smartglasses.companion.glasses.CameraSession
+import com.smartglasses.companion.session.SessionRuntime
 
 class CompanionApp : Application() {
     lateinit var container: AppContainer
@@ -27,4 +28,14 @@ class AppContainer(app: Application) {
     val pcmPlayer = PcmPlayer()
     val agentSocket = AgentSocket()
     val cameraSession = CameraSession(app)
+    val sessionRuntime =
+        SessionRuntime(
+            settingsStore = settingsStore,
+            historyStore = historyStore,
+            audioRouter = audioRouter,
+            recorder = pcmRecorder,
+            player = pcmPlayer,
+            socket = agentSocket,
+            camera = cameraSession,
+        )
 }
