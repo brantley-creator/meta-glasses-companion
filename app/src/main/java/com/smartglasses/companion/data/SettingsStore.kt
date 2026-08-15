@@ -15,6 +15,7 @@ class SettingsStore(private val context: Context) {
     private val authTokenKey = stringPreferencesKey("auth_token")
     private val autoReconnectKey = booleanPreferencesKey("auto_reconnect")
     private val phoneMicDebugKey = booleanPreferencesKey("phone_mic_debug")
+    private val harnessIdKey = stringPreferencesKey("harness_id")
 
     val settings: Flow<AppSettings> =
         context.settingsDataStore.data.map { prefs ->
@@ -23,6 +24,7 @@ class SettingsStore(private val context: Context) {
                 authToken = prefs[authTokenKey].orEmpty(),
                 autoReconnect = prefs[autoReconnectKey] ?: true,
                 phoneMicDebug = prefs[phoneMicDebugKey] ?: false,
+                harnessId = prefs[harnessIdKey] ?: "custom",
             )
         }
 
@@ -34,12 +36,14 @@ class SettingsStore(private val context: Context) {
                     authToken = prefs[authTokenKey].orEmpty(),
                     autoReconnect = prefs[autoReconnectKey] ?: true,
                     phoneMicDebug = prefs[phoneMicDebugKey] ?: false,
+                    harnessId = prefs[harnessIdKey] ?: "custom",
                 )
             val next = transform(current)
             prefs[wsUrlKey] = next.wsUrl
             prefs[authTokenKey] = next.authToken
             prefs[autoReconnectKey] = next.autoReconnect
             prefs[phoneMicDebugKey] = next.phoneMicDebug
+            prefs[harnessIdKey] = next.harnessId
         }
     }
 }

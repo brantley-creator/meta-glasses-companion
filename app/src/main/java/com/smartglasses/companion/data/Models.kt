@@ -8,6 +8,7 @@ data class AppSettings(
     val authToken: String = "",
     val autoReconnect: Boolean = true,
     val phoneMicDebug: Boolean = false,
+    val harnessId: String = "custom",
 )
 
 @Serializable
@@ -29,6 +30,7 @@ enum class SessionState {
     Idle,
     Connecting,
     Active,
+    Loopback,
     Error,
 }
 

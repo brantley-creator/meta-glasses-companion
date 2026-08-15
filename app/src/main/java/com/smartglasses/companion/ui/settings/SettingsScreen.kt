@@ -2,8 +2,10 @@ package com.smartglasses.companion.ui.settings
 
 import android.app.Activity
 import android.content.Intent
+import android.net.Uri
 import android.provider.Settings
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -16,6 +18,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Switch
@@ -45,6 +49,44 @@ import com.smartglasses.companion.ui.theme.TextMuted
 import com.smartglasses.companion.ui.theme.TextPrimary
 import com.smartglasses.companion.ui.theme.TextSecondary
 
+private data class HarnessPreset(
+    val id: String,
+    val label: String,
+    val help: String,
+    val urlHint: String,
+)
+
+private val PRESETS =
+    listOf(
+        HarnessPreset(
+            id = "openclaw",
+            label = "OpenClaw",
+            help = "Give your OpenClaw agent the setup prompt from the repo. Paste the sidecar URL it prints (port 7443), not gateway 18789.",
+            urlHint = "ws://100.x.x.x:7443",
+        ),
+        HarnessPreset(
+            id = "hermes",
+            label = "Hermes",
+            help = "Give Hermes the setup prompt from the repo. The phone token is GLASSES_ADAPTER_TOKEN, not API_SERVER_KEY.",
+            urlHint = "ws://100.x.x.x:7443",
+        ),
+        HarnessPreset(
+            id = "openai",
+            label = "HTTP /v1",
+            help = "Give your harness the setup prompt from the repo (any OpenAI-compatible /v1). The sidecar still owns STT/TTS and the glasses WebSocket.",
+            urlHint = "ws://100.x.x.x:7443",
+        ),
+        HarnessPreset(
+            id = "custom",
+            label = "Custom WebSocket",
+            help = "Your own server that speaks the glasses protocol (session_start, audio_chunk, turn_end). URL and Bearer token are still required.",
+            urlHint = "wss://adapter.example",
+        ),
+    )
+
+private const val SETUP_PROMPT_DOCS =
+    "https://github.com/brantley-creator/meta-glasses-companion/blob/main/docs/harnesses/setup-prompt.md"
+
 @Composable
 fun SettingsScreen(
     settings: AppSettings,
@@ -56,6 +98,7 @@ fun SettingsScreen(
     var url by remember(settings.wsUrl) { mutableStateOf(settings.wsUrl) }
     var token by remember(settings.authToken) { mutableStateOf(settings.authToken) }
     var showToken by remember { mutableStateOf(false) }
+    val preset = PRESETS.firstOrNull { it.id == settings.harnessId } ?: PRESETS.last()
 
     val fieldColors =
         OutlinedTextFieldDefaults.colors(
@@ -79,12 +122,46 @@ fun SettingsScreen(
         Text("Settings", color = TextPrimary, fontSize = 24.sp, fontWeight = FontWeight.SemiBold)
         Spacer(Modifier.height(20.dp))
 
-        SectionTitle("Agent")
+        SectionTitle("Harness")
+        Text(
+            "This phone talks to a small adapter, not to OpenClaw/Hermes directly. Easiest path: give your harness the setup prompt, then paste the URL and token it prints.",
+            color = TextMuted,
+            fontSize = 12.sp,
+            modifier = Modifier.padding(bottom = 8.dp),
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+            PRESETS.take(2).forEach { item ->
+                HarnessChip(item.label, selected = preset.id == item.id) {
+                    onUpdate { it.copy(harnessId = item.id) }
+                }
+            }
+        }
+        Spacer(Modifier.height(8.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+            PRESETS.drop(2).forEach { item ->
+                HarnessChip(item.label, selected = preset.id == item.id) {
+                    onUpdate { it.copy(harnessId = item.id) }
+                }
+            }
+        }
+        Text(
+            preset.help,
+            color = TextSecondary,
+            fontSize = 12.sp,
+            modifier = Modifier.padding(top = 10.dp),
+        )
+        TextButton(onClick = {
+            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(SETUP_PROMPT_DOCS)))
+        }) {
+            Text("Copy the setup prompt", color = Accent)
+        }
+
+        SectionTitle("Adapter connection")
         OutlinedTextField(
             value = url,
             onValueChange = { url = it },
             label = { Text("WebSocket URL") },
-            placeholder = { Text("wss://your-adapter.example") },
+            placeholder = { Text(preset.urlHint) },
             modifier = Modifier.fillMaxWidth(),
             colors = fieldColors,
             singleLine = true,
@@ -95,7 +172,7 @@ fun SettingsScreen(
         OutlinedTextField(
             value = token,
             onValueChange = { token = it },
-            label = { Text("Auth token") },
+            label = { Text("Adapter auth token") },
             modifier = Modifier.fillMaxWidth(),
             colors = fieldColors,
             singleLine = true,
@@ -110,7 +187,7 @@ fun SettingsScreen(
             Text("Save token", color = Accent)
         }
         Text(
-            "URL and token are both required. The app sends Authorization: Bearer only — never on the query string.",
+            "URL and token are both required. The app sends Authorization: Bearer only. Use the sidecar token, not the harness’s own API key.",
             color = TextMuted,
             fontSize = 12.sp,
         )
@@ -176,13 +253,29 @@ fun SettingsScreen(
 }
 
 @Composable
+private fun HarnessChip(label: String, selected: Boolean, onClick: () -> Unit) {
+    FilterChip(
+        selected = selected,
+        onClick = onClick,
+        label = { Text(label) },
+        colors =
+            FilterChipDefaults.filterChipColors(
+                selectedContainerColor = Accent,
+                selectedLabelColor = Background,
+                containerColor = SurfaceElevated,
+                labelColor = TextPrimary,
+            ),
+    )
+}
+
+@Composable
 private fun SectionTitle(text: String) {
     Text(
         text = text.uppercase(),
         color = TextSecondary,
         fontSize = 12.sp,
         fontWeight = FontWeight.Medium,
-        modifier = Modifier.padding(bottom = 8.dp),
+        modifier = Modifier.padding(bottom = 8.dp, top = 4.dp),
     )
 }
 

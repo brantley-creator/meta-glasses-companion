@@ -19,6 +19,7 @@ import androidx.compose.material.icons.outlined.Stop
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
@@ -51,10 +52,12 @@ import java.util.Locale
 fun VoiceScreen(
     state: SessionUiState,
     onToggle: () -> Unit,
+    onLoopback: () -> Unit,
     onRefreshMic: () -> Unit,
 ) {
     LaunchedEffect(Unit) { onRefreshMic() }
 
+    val loopback = state.sessionState == SessionState.Loopback
     val active = state.sessionState == SessionState.Active
     val connecting = state.sessionState == SessionState.Connecting
     val micLabel =
@@ -84,7 +87,11 @@ fun VoiceScreen(
                 label = "Glasses",
                 status = if (state.glassesScoPresent || state.micSource == MicSource.Glasses) "connected" else "disconnected",
             )
-            StatusChip(label = "Agent", status = agentStatus)
+            if (loopback) {
+                StatusChip(label = "Loopback", status = "connected")
+            } else {
+                StatusChip(label = "Agent", status = agentStatus)
+            }
         }
         Spacer(Modifier.height(8.dp))
         MicSourceChip(
@@ -115,7 +122,7 @@ fun VoiceScreen(
                 verticalArrangement = Arrangement.Center,
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                EmptyState(active = active, connecting = connecting, phase = state.phase)
+                EmptyState(active = active, connecting = connecting, loopback = loopback, phase = state.phase)
             }
         } else {
             LazyColumn(
@@ -141,6 +148,7 @@ fun VoiceScreen(
         val buttonLabel =
             when {
                 connecting -> "Connecting..."
+                loopback -> "Tap to end loopback"
                 !active -> "Tap to start"
                 state.phase == ConversationPhase.Working -> "Agent is working..."
                 state.phase == ConversationPhase.Thinking -> "Agent is thinking..."
@@ -154,26 +162,38 @@ fun VoiceScreen(
         ) {
             FloatingActionButton(
                 onClick = onToggle,
-                containerColor = if (active) Error else Accent,
+                containerColor = if (active || loopback) Error else Accent,
                 contentColor = Background,
             ) {
                 Icon(
-                    imageVector = if (active) Icons.Outlined.Stop else Icons.Outlined.Mic,
+                    imageVector = if (active || loopback) Icons.Outlined.Stop else Icons.Outlined.Mic,
                     contentDescription = buttonLabel,
                 )
             }
             Spacer(Modifier.height(8.dp))
             Text(buttonLabel, color = TextSecondary, fontSize = 13.sp, textAlign = TextAlign.Center)
+            if (!active && !connecting && !loopback) {
+                Spacer(Modifier.height(4.dp))
+                TextButton(onClick = onLoopback) {
+                    Text("Loopback test", color = Accent, fontSize = 13.sp)
+                }
+            }
         }
     }
 }
 
 @Composable
-private fun EmptyState(active: Boolean, connecting: Boolean, phase: ConversationPhase) {
+private fun EmptyState(
+    active: Boolean,
+    connecting: Boolean,
+    loopback: Boolean,
+    phase: ConversationPhase,
+) {
     val title: String
     val subtitle: String
     val color =
         when {
+            loopback -> Accent
             !active -> TextMuted
             phase == ConversationPhase.Working -> Warning
             phase == ConversationPhase.Responding -> Accent
@@ -182,11 +202,15 @@ private fun EmptyState(active: Boolean, connecting: Boolean, phase: Conversation
     when {
         connecting -> {
             title = "Connecting"
-            subtitle = "Opening the agent socket"
+            subtitle = "Opening the adapter socket"
+        }
+        loopback -> {
+            title = "Hearing yourself"
+            subtitle = "Speak — your voice should play in the glasses. No agent is involved."
         }
         !active -> {
             title = "Ready to talk"
-            subtitle = "Tap the button below to start a conversation with your agent"
+            subtitle = "Set an adapter URL in Settings, or run Loopback test to hear yourself in the glasses"
         }
         phase == ConversationPhase.Working -> {
             title = "Working on a task..."

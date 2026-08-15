@@ -1,25 +1,37 @@
 # OpenClaw
 
-**Verdict:** community recipe — a sidecar that speaks [this app’s protocol](../protocol.md) and drives OpenClaw. Do not point the glasses app at `ws://127.0.0.1:18789`; that is a different protocol.
+**Verdict:** first-class via the [in-repo sidecar](../../adapters/README.md). Do **not** point the glasses app at `ws://…:18789`. That is OpenClaw’s gateway RPC (`connect.challenge` → `connect` → `hello-ok`), not `session_start` / `audio_chunk`.
 
-Official docs: [Gateway](https://docs.openclaw.ai/gateway), [Remote access](https://docs.openclaw.ai/gateway/remote), [Protocol](https://docs.openclaw.ai/gateway/protocol). Recheck these; they move quickly.
+Official docs (they move): [Gateway protocol](https://docs.openclaw.ai/gateway/protocol), [OpenAI HTTP API](https://docs.openclaw.ai/gateway/openai-http-api), [Tailscale](https://docs.openclaw.ai/gateway/tailscale), [Talk Mode](https://docs.openclaw.ai/nodes/talk).
 
-## Why a sidecar
+## Recommended shape
 
-OpenClaw’s gateway expects a `connect` handshake, device identity, and RPC methods (`chat.send`, `agent.run`, …). This companion sends `session_start` and base64 PCM. Something in the middle must:
+Fastest: paste [setup-prompt.md](setup-prompt.md) into OpenClaw on this machine. Otherwise:
 
-1. Accept the glasses WebSocket (token required).
-2. Run STT on inbound PCM (16 kHz mono).
-3. Send text into OpenClaw (operator/chat/agent API — not invented here).
-4. TTS the reply back as 16 kHz PCM `audio_chunk` + `turn_start` / `turn_end`.
-5. Optionally map agent tool results to `command` (`capture_photo`, `task_start`).
+1. OpenClaw gateway stays on **loopback** (`18789`) with its own token.
+2. Run [`adapters/`](../../adapters/README.md) on the same machine (or the same tailnet host).
+3. Sidecar STT → `POST http://127.0.0.1:18789/v1/chat/completions` → TTS.
+4. Phone connects to the **sidecar** (`:7443` by default) with `GLASSES_ADAPTER_TOKEN`.
+
+```
+.env (sidecar)
+HARNESS_KIND=openclaw
+HARNESS_BASE_URL=http://127.0.0.1:18789/v1
+HARNESS_API_KEY=<openclaw gateway token>
+GLASSES_ADAPTER_TOKEN=<different long random string for the phone>
+```
+
+The glasses token and the OpenClaw token must be different. The phone should never hold the gateway secret.
+
+## Why not Talk Mode / gateway WS on the phone
+
+Talk Mode and the gateway WebSocket are operator/device RPC with confirmation gates. Mapping that 1:1 into the APK would couple every OpenClaw protocol change to an Android release and put a privileged gateway token on the device. The sidecar keeps OpenClaw’s confirmation policy on the OpenClaw side.
 
 ## Safe remote access
 
-- Leave the OpenClaw gateway on **loopback** (`18789`) unless you know you need `bind: lan`.
-- Put the **glasses adapter** on Tailscale (`ws://100.x.x.x:<adapter-port>`) or behind `wss://`.
-- The adapter authenticates the phone with the token you paste in Settings.
-- SSH tunnel or Tailscale Serve is the documented way to reach a remote gateway. Do not “just listen on 0.0.0.0”.
+- Leave `gateway.bind` on loopback unless you have a documented reason not to.
+- Reach the sidecar over Tailscale (`ws://100.x.x.x:7443` on the debug APK) or Tailscale Serve (`wss://`).
+- SSH tunnel is also fine: `ssh -N -L 7443:127.0.0.1:7443 user@host` then `ws://127.0.0.1:7443` (USB debugging / termux not required — the phone still needs a route to that listener).
 
 Placeholder (not a complete `openclaw.json`):
 
@@ -33,16 +45,10 @@ Placeholder (not a complete `openclaw.json`):
 }
 ```
 
-Never commit that token. The glasses Settings token can be a **different** secret that only the sidecar knows.
-
-## Sample rates and barge-in
-
-- Inbound: 16 kHz PCM from the app (glasses were 8 kHz HFP, already upsampled).
-- Outbound TTS: 16 kHz PCM in `audio_chunk`, then `turn_end` so the app plays the buffer.
-- Send `turn_start` before TTS so the app mutes the mic (echo / barge-in).
-
 ## Camera
 
-Only after DAT registration. If OpenClaw wants vision, the sidecar sends `command` / `capture_photo` and waits for `image_capture`. A compromised OpenClaw token then implies glasses camera access — lock the gateway down.
+Only after DAT registration on the phone. The bundled sidecar does not request photos by default. If you add `command` / `capture_photo`, a stolen sidecar token implies glasses vision — keep the sidecar private.
 
-A first-class in-repo `adapters/openclaw/` example is a follow-up, not required to use the app.
+## If OpenClaw is down
+
+Set `HARNESS_KIND=echo` to verify glasses mic → STT → TTS without any agent. Or point `HARNESS_BASE_URL` at any other OpenAI-compatible server (Hermes, a local llama.cpp server, a cloud API). The phone settings do not change.

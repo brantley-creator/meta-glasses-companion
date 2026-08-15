@@ -36,6 +36,8 @@ The app **fails closed** if that SCO route is not verified. It will not open the
 
 Pairing path in the app: **Settings → Bluetooth settings**.
 
+**Loopback test:** on the Voice tab, tap **Loopback test** (no sidecar needed). Speak. Your own voice should play in the glasses. That proves this app’s HFP capture and playback before you connect an agent.
+
 Voice works in **Bluetooth-only mode** even if Meta SDK registration fails (no App ID, or `Wearables.initialize` errors). Camera commands will return a failure transcript.
 
 ### 2. DAT registration — camera / photos
@@ -55,3 +57,7 @@ Then:
 ## Package identity
 
 This public app uses `com.smartglasses.companion`. It will **not** upgrade over an older `com.jarvisglasses.app` install — uninstall the old build first if you had a private fork.
+
+## Next: connect your agent
+
+After HFP works, give your harness the [setup prompt](harnesses/setup-prompt.md) and paste the URL + token it prints into Settings. Do not point the phone at OpenClaw port `18789`.

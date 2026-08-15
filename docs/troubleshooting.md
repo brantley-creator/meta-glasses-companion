@@ -6,9 +6,11 @@ The Meta Android SDK is on GitHub Packages. Set `GITHUB_TOKEN` (classic PAT, `re
 
 ## Glasses microphone not routed
 
-Sessions fail closed unless Android’s communication device is a Bluetooth SCO headset that looks like Meta / Ray-Ban glasses (or the only SCO device). Disconnect other Bluetooth headsets. Enable **Settings → Phone mic (debug)** only for desk testing without glasses.
+Sessions and **Loopback test** fail closed unless Android’s communication device is a Bluetooth SCO headset that looks like Meta / Ray-Ban glasses (or the only SCO device). Disconnect other Bluetooth headsets. Enable **Settings → Phone mic (debug)** only for desk testing without glasses.
 
-HFP is 8 kHz and suppresses other talkers — that is beamforming, not a broken mic. Replies play on the same SCO route (glasses speakers), not the phone earpiece.
+HFP is 8 kHz and suppresses other talkers — that is beamforming, not a broken mic. Replies (and loopback) play on the same SCO route (glasses speakers), not the phone earpiece.
+
+To isolate audio from the agent: Voice tab → **Loopback test**. If you hear yourself in the glasses, capture and playback are fine and the problem is the sidecar or STT/TTS.
 
 ## Glasses connected in Bluetooth but camera fails
 
@@ -18,7 +20,11 @@ If the session is `PAUSED`, the app stops expecting frames and does not force a 
 
 ## `CLEARTEXT communication not permitted`
 
-You are using `ws://` to a host that is not in [`network_security_config.xml`](../app/src/main/res/xml/network_security_config.xml) (`localhost`, `127.0.0.1`, `10.0.2.2`). Add that host or switch to `wss://`.
+Release builds only allow `ws://` to localhost / emulator. Use the debug APK for Tailscale `ws://100.x.x.x`, or put Tailscale Serve in front and use `wss://`.
+
+## Pointed the app at `:18789` and nothing works
+
+That is OpenClaw’s gateway RPC, not the glasses protocol. Give your harness the [setup prompt](harnesses/setup-prompt.md), or run [`adapters/`](../adapters/README.md) and connect to port **7443** with `GLASSES_ADAPTER_TOKEN`.
 
 ## Session button does nothing / immediately errors
 

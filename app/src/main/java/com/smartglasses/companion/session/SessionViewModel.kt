@@ -70,6 +70,7 @@ class SessionViewModel(application: Application) : AndroidViewModel(application)
 
     private var sendingAudio = false
     private var sessionActive = false
+    private var loopbackActive = false
     private var taskInFlight = false
     private var turnId = 0
     private var resumeJob: Job? = null
@@ -100,27 +101,31 @@ class SessionViewModel(application: Application) : AndroidViewModel(application)
                     }
                 }
                 SocketStatus.Error -> {
-                    sessionActive = false
-                    sendingAudio = false
-                    _ui.update {
-                        it.copy(
-                            wsStatus = WsStatus.Error,
-                            sessionState = SessionState.Error,
-                            phase = ConversationPhase.Idle,
-                        )
+                    if (!loopbackActive) {
+                        sessionActive = false
+                        sendingAudio = false
+                        _ui.update {
+                            it.copy(
+                                wsStatus = WsStatus.Error,
+                                sessionState = SessionState.Error,
+                                phase = ConversationPhase.Idle,
+                            )
+                        }
+                        stopAudioPipeline()
                     }
-                    stopAudioPipeline()
                 }
                 SocketStatus.Disconnected -> {
-                    sessionActive = false
-                    sendingAudio = false
-                    stopAudioPipeline()
-                    _ui.update {
-                        it.copy(
-                            wsStatus = WsStatus.Disconnected,
-                            sessionState = if (it.sessionState == SessionState.Active) SessionState.Idle else it.sessionState,
-                            phase = ConversationPhase.Idle,
-                        )
+                    if (!loopbackActive) {
+                        sessionActive = false
+                        sendingAudio = false
+                        stopAudioPipeline()
+                        _ui.update {
+                            it.copy(
+                                wsStatus = WsStatus.Disconnected,
+                                sessionState = if (it.sessionState == SessionState.Active) SessionState.Idle else it.sessionState,
+                                phase = ConversationPhase.Idle,
+                            )
+                        }
                     }
                 }
             }
@@ -139,6 +144,7 @@ class SessionViewModel(application: Application) : AndroidViewModel(application)
 
     fun startSession() {
         viewModelScope.launch {
+            if (sessionActive || loopbackActive) return@launch
             val settings = _ui.value.settings
             if (settings.wsUrl.isBlank() || settings.authToken.isBlank()) {
                 _ui.update {
@@ -175,9 +181,12 @@ class SessionViewModel(application: Application) : AndroidViewModel(application)
 
             _ui.update { it.copy(micSource = source) }
             socket.setAudioSource(if (source == MicSource.Glasses) "glasses" else "phone")
-            val started = recorder.start(source) { base64 ->
+            val started = recorder.start(source) { pcm ->
                 if (sendingAudio) {
-                    socket.sendAudioChunk(base64, recorder.outputSampleRate)
+                    socket.sendAudioChunk(
+                        Base64.encodeToString(pcm, Base64.NO_WRAP),
+                        recorder.outputSampleRate,
+                    )
                 }
             }
             if (!started) {
@@ -201,16 +210,91 @@ class SessionViewModel(application: Application) : AndroidViewModel(application)
         }
     }
 
+    fun startLoopback() {
+        viewModelScope.launch {
+            if (sessionActive || loopbackActive) return@launch
+            val settings = _ui.value.settings
+            _ui.update {
+                it.copy(
+                    transcript = emptyList(),
+                    currentText = "",
+                    phase = ConversationPhase.Idle,
+                    errorMessage = null,
+                )
+            }
+
+            val route = audioRouter.routeForCapture(settings.phoneMicDebug)
+            val source = route.getOrNull()
+            if (source == null) {
+                _ui.update {
+                    it.copy(
+                        sessionState = SessionState.Idle,
+                        micSource = MicSource.NotRouted,
+                        errorMessage = "Glasses microphone not routed.",
+                    )
+                }
+                return@launch
+            }
+
+            if (!player.startLoopback()) {
+                audioRouter.clearRoute()
+                _ui.update {
+                    it.copy(
+                        sessionState = SessionState.Idle,
+                        errorMessage = "Loopback speaker failed to start.",
+                    )
+                }
+                return@launch
+            }
+
+            val started =
+                recorder.start(
+                    source = source,
+                    chunkMs = 40,
+                    enableAec = true,
+                    onChunk = { pcm -> player.writeLoopback(pcm) },
+                )
+            if (!started) {
+                player.stopLoopback()
+                audioRouter.clearRoute()
+                _ui.update {
+                    it.copy(
+                        sessionState = SessionState.Idle,
+                        errorMessage = if (source == MicSource.Glasses) {
+                            "Glasses microphone not routed."
+                        } else {
+                            "Microphone failed to start."
+                        },
+                    )
+                }
+                return@launch
+            }
+
+            loopbackActive = true
+            _ui.update {
+                it.copy(
+                    sessionState = SessionState.Loopback,
+                    micSource = source,
+                    glassesScoPresent = audioRouter.glassesScoPresent() || source == MicSource.Glasses,
+                    phase = ConversationPhase.Listening,
+                    errorMessage = null,
+                )
+            }
+        }
+    }
+
     fun stopSession() {
         viewModelScope.launch {
+            val wasLoopback = loopbackActive
             val messages =
                 _ui.value.transcript.map {
                     TranscriptMessage(role = it.role, text = it.text, timestamp = it.timestamp)
                 }
-            if (messages.isNotEmpty()) {
+            if (!wasLoopback && messages.isNotEmpty()) {
                 historyStore.add(messages)
             }
             sessionActive = false
+            loopbackActive = false
             sendingAudio = false
             taskInFlight = false
             resumeJob?.cancel()

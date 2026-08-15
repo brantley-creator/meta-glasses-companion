@@ -19,6 +19,7 @@ Open the repo in Android Studio (JDK 17).
 ## Pull requests
 
 - Keep the on-wire protocol stable (`session_start`, `audio_chunk`, `turn_end`, …) unless you are versioning it on purpose.
+- New harnesses belong in `adapters/` (shared media core + a connector) or `docs/harnesses/`, not as extra client protocols in the APK. Human setup should stay on [docs/harnesses/setup-prompt.md](docs/harnesses/setup-prompt.md).
 - Do not add Replit, Express landing pages, or a bundled agent backend.
 - Android-first. iOS belongs in a dedicated follow-up.
 - `./gradlew assembleDebug` should succeed when `GITHUB_TOKEN` / `github_token` is present.

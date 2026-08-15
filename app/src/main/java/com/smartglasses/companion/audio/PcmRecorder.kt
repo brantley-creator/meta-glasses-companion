@@ -5,7 +5,6 @@ import android.media.AudioFormat
 import android.media.AudioRecord
 import android.media.MediaRecorder
 import android.media.audiofx.AcousticEchoCanceler
-import android.util.Base64
 import android.util.Log
 import com.smartglasses.companion.data.MicSource
 import kotlin.concurrent.thread
@@ -24,12 +23,18 @@ class PcmRecorder {
     val outputSampleRate: Int = OUTPUT_SAMPLE_RATE
 
     @SuppressLint("MissingPermission")
-    fun start(source: MicSource, onChunk: (String) -> Unit): Boolean {
+    fun start(
+        source: MicSource,
+        chunkMs: Int = INTERVAL_MS,
+        enableAec: Boolean? = null,
+        onChunk: (ByteArray) -> Unit,
+    ): Boolean {
         stop()
         val captureRate = if (source == MicSource.Glasses) GLASSES_CAPTURE_RATE else OUTPUT_SAMPLE_RATE
         val channelConfig = AudioFormat.CHANNEL_IN_MONO
         val minBuf = AudioRecord.getMinBufferSize(captureRate, channelConfig, AudioFormat.ENCODING_PCM_16BIT)
-        val samplesPerChunk = captureRate * INTERVAL_MS / 1000
+        val interval = chunkMs.coerceIn(20, 200)
+        val samplesPerChunk = captureRate * interval / 1000
         val bytesPerChunk = samplesPerChunk * 2
         val bufferSize = maxOf(minBuf, bytesPerChunk)
 
@@ -47,7 +52,8 @@ class PcmRecorder {
             return false
         }
 
-        if (source != MicSource.Glasses) {
+        val useAec = enableAec ?: (source != MicSource.Glasses)
+        if (useAec) {
             try {
                 if (AcousticEchoCanceler.isAvailable()) {
                     echoCanceler = AcousticEchoCanceler.create(record.audioSessionId)?.also { it.enabled = true }
@@ -76,11 +82,11 @@ class PcmRecorder {
                             } else {
                                 buffer.copyOf(read)
                             }
-                        onChunk(Base64.encodeToString(pcm, Base64.NO_WRAP))
+                        onChunk(pcm)
                     }
                 }
             }
-        Log.d(TAG, "Recording started source=$source captureRate=$captureRate upsample=$upsample")
+        Log.d(TAG, "Recording started source=$source captureRate=$captureRate upsample=$upsample chunkMs=$interval aec=$useAec")
         return true
     }
 

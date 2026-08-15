@@ -1,11 +1,11 @@
 # Meta Glasses Companion
 
-Android companion app that turns **Meta Ray-Ban / Oakley Meta glasses** into a voice (and optional camera) front-end for **your own** AI agent — OpenClaw, Hermes, or any harness that speaks a small WebSocket protocol.
+Android companion app that turns **Meta Ray-Ban / Oakley Meta glasses** into a voice (and optional camera) front-end for **your own** AI agent.
 
-The glasses do not run this app. Your phone is the bridge:
+The glasses do not run this app. The phone does not speak OpenClaw, Hermes, or any other harness protocol. It speaks one WebSocket contract; a small **sidecar** maps that to whichever harness you run:
 
 ```
-Meta glasses  --Bluetooth HFP-->  this Android app  --WebSocket PCM-->  your agent adapter
+Meta glasses  --Bluetooth HFP-->  this Android app  --glasses protocol WS-->  sidecar  -->  OpenClaw / Hermes / anything
                   (mic/speakers)                         (photos optional)
 ```
 
@@ -17,14 +17,17 @@ This repo pins **Meta Wearables DAT 0.9.0** (`mwdat-core` + `mwdat-camera`). Voi
 
 1. Pair glasses over Bluetooth (HFP). See [Glasses setup](docs/glasses-setup.md).
 2. Build and sideload the APK. See [Getting started](docs/getting-started.md).
-3. In Settings, set your **WebSocket URL** and **auth token**. Sessions refuse to start without both.
-4. Point that URL at a small adapter that speaks [the protocol](docs/protocol.md). OpenClaw and Hermes notes: [Harness adapters](docs/harnesses/README.md).
+3. On the Voice tab, tap **Loopback test** and speak. You should hear your own voice in the glasses. No agent or sidecar is required.
+4. Copy the [setup prompt](docs/harnesses/setup-prompt.md) into your harness (OpenClaw, Hermes, or any coding agent). It should start the sidecar and print a WebSocket URL + token.
+5. In the app Settings, paste those two values. Do not use port `18789`.
+
+Manual sidecar commands: [adapters/README.md](adapters/README.md). Protocol: [docs/protocol.md](docs/protocol.md). Per-harness notes: [Harness adapters](docs/harnesses/README.md).
 
 ## Security
 
-- Do not use someone else’s Meta App ID or bake a real agent token into the APK. Enter URL + token in Settings.
-- Your adapter/gateway **must reject missing tokens**. This client cannot protect an open WebSocket.
-- After connect, the backend can request photos/video. Treat the WebSocket as full glasses mic + camera access. Details: [docs/security.md](docs/security.md).
+- Do not use someone else’s Meta App ID or bake a real agent token into the APK. Enter the **sidecar** URL + token in Settings. Harness API keys stay on the machine that runs the adapter.
+- Your adapter **must reject missing tokens**. This client cannot protect an open WebSocket.
+- After connect, a custom adapter can request photos/video. Treat that socket as full glasses mic + camera access. Details: [docs/security.md](docs/security.md).
 
 ## Docs
 
@@ -32,8 +35,9 @@ This repo pins **Meta Wearables DAT 0.9.0** (`mwdat-core` + `mwdat-camera`). Voi
 |---|---|
 | [Getting started](docs/getting-started.md) | Android Studio, JDK 17, GitHub Packages token, sideload |
 | [Glasses setup](docs/glasses-setup.md) | Developer Mode, fail-closed HFP, DAT camera permission |
-| [Protocol](docs/protocol.md) | JSON WebSocket messages (source of truth) |
-| [Harness adapters](docs/harnesses/README.md) | OpenClaw, Hermes, generic sidecar |
+| [Give this prompt to your harness](docs/harnesses/setup-prompt.md) | Copy-paste prompt that configures the sidecar and prints app Settings fields |
+| [Harness adapters](docs/harnesses/README.md) | OpenClaw, Hermes, Pipecat, custom, community recipes |
+| [Adapter sidecar](adapters/README.md) | Runnable STT → harness HTTP → TTS bridge (manual) |
 | [Security](docs/security.md) | Tokens, Tailscale, remote camera |
 | [Troubleshooting](docs/troubleshooting.md) | Builds, SCO/HFP, one DAT app at a time |
 | [iOS roadmap](docs/ios-roadmap.md) | Not supported yet |

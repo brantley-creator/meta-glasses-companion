@@ -73,12 +73,17 @@ fun AppNav(
                 VoiceScreen(
                     state = ui,
                     onToggle = {
-                        if (ui.sessionState == SessionState.Active || ui.sessionState == SessionState.Connecting) {
+                        if (
+                            ui.sessionState == SessionState.Active ||
+                                ui.sessionState == SessionState.Connecting ||
+                                ui.sessionState == SessionState.Loopback
+                        ) {
                             viewModel.stopSession()
                         } else {
                             viewModel.startSession()
                         }
                     },
+                    onLoopback = viewModel::startLoopback,
                     onRefreshMic = viewModel::refreshMicStatus,
                 )
             }

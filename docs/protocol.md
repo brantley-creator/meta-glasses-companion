@@ -1,6 +1,6 @@
 # WebSocket protocol
 
-This is the public API of the Android app. Adapters for OpenClaw, Hermes, or anything else should speak **this** protocol. The app does **not** speak OpenClaw’s native gateway handshake (port `18789`, `connect` / `hello-ok`).
+This is the public API of the Android app. Adapters for OpenClaw, Hermes, or anything else should speak **this** protocol. The app does **not** speak OpenClaw’s native gateway handshake (port `18789`, `connect` / `hello-ok`). A runnable sidecar lives in [`adapters/`](../adapters/README.md). Humans setting up a harness should start from [setup-prompt.md](harnesses/setup-prompt.md).
 
 Transport: one WebSocket. All frames are JSON text.
 

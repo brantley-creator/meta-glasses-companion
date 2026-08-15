@@ -33,7 +33,13 @@ DAT does not provide glasses microphone samples. Voice is Android Bluetooth **HF
 
 Sessions **fail closed** unless the glasses SCO device is the active communication device. The Settings **Phone mic (debug)** toggle is the only bypass.
 
+The Voice tab **Loopback test** routes HFP and plays captured PCM back on the glasses speakers. It does not open a WebSocket. Use it to verify mic/speakers before a harness.
+
 Keep Bluetooth-only fallback: if `Wearables.initialize` fails, voice must still work. Camera stays gated.
+
+## Harness setup (for humans, not DAT)
+
+If you are helping someone connect OpenClaw, Hermes, or another agent: do **not** point the phone at `:18789`. Give them [docs/harnesses/setup-prompt.md](docs/harnesses/setup-prompt.md), or follow that prompt yourself on the machine that already runs the harness. Print only the sidecar WebSocket URL and `GLASSES_ADAPTER_TOKEN` for Settings.
 
 ## Credentials
 

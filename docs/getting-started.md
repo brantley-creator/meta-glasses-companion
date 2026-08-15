@@ -58,13 +58,37 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 
 If Gradle cannot resolve `com.meta.wearable:mwdat-core:0.9.0`, the GitHub token is missing or lacks `read:packages`. See [troubleshooting](troubleshooting.md).
 
-## 4. Configure the agent connection
+## 4. Loopback test (no agent)
 
-Open the app → **Settings**:
+On the Voice tab, tap **Loopback test**. The app routes the glasses HFP mic and plays that PCM back on the glasses speakers. You should hear yourself with a short delay. Phone mic (debug) must stay off unless you are testing without glasses.
 
-- **Agent WebSocket URL** — `wss://…` preferred. `ws://` is allowed only for `localhost`, `127.0.0.1`, and the emulator (`10.0.2.2`) via [`app/src/main/res/xml/network_security_config.xml`](../app/src/main/res/xml/network_security_config.xml). Prefer `wss://` on Tailscale/LAN.
-- **Auth token** — required. The app will not connect without it.
+This does not open a WebSocket and does not need a sidecar URL. If loopback works, Bluetooth capture and playback are good. Then connect a harness.
 
-Then implement or run an adapter: [protocol](protocol.md) and [harnesses](harnesses/README.md).
+## 5. Connect a harness
+
+**Easiest:** copy the [setup prompt](harnesses/setup-prompt.md) into OpenClaw, Hermes, or any coding agent on the machine that already runs your harness. It should install the sidecar and print:
+
+```
+WebSocket URL: ws://100.x.x.x:7443
+Adapter auth token: …
+```
+
+Paste those into the app **Settings**. Do not use port `18789`.
+
+**Manual:** run the [sidecar](../adapters/README.md) yourself:
+
+```bash
+cd adapters
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+cp .env.example .env
+# set GLASSES_ADAPTER_TOKEN, STT/TTS keys, and HARNESS_*
+python -m glasses_adapter
+```
+
+In Settings, pick **OpenClaw**, **Hermes**, **HTTP /v1**, or **Custom WebSocket** (hints only). Debug APK allows Tailscale `ws://`. Prefer `wss://` when you have Tailscale Serve.
+
+Then start a session. Confirm glasses audio with **Loopback test** first if you have not already.
 
 Sessions will not start unless the glasses HFP microphone is routed, unless you enable **Phone mic (debug)** for desk testing.

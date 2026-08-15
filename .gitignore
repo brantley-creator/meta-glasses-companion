@@ -26,6 +26,12 @@ credentials.json
 .DS_Store
 *.pem
 
+# Python sidecar
+__pycache__/
+*.py[cod]
+.venv/
+adapters/.venv/
+
 # local toolchains (not committed)
 .jdk/
 .android-sdk/
