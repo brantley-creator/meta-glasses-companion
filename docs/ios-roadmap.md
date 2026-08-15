@@ -9,4 +9,4 @@ What a future iOS port would need:
 - Audio is still OS Bluetooth HFP, not a DAT microphone API. Documented order when combining HFP with DAT camera: attach Camera, start HFP, verify the route, then start `Camera.stream`.
 - App Store distribution of a glasses companion is a separate policy problem from Android sideload. This project does not currently pursue that.
 
-Until then, iOS targets in `app.config.js` are placeholders so Expo prebuild does not explode. Do not claim iOS works.
+Until then, do not claim iOS works.

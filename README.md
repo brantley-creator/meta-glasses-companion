@@ -9,9 +9,9 @@ Meta glasses  --Bluetooth HFP-->  this Android app  --WebSocket PCM-->  your age
                   (mic/speakers)                         (photos optional)
 ```
 
-**Android only** for now. Expo Go cannot load the Meta native module — you build and sideload an APK. iOS is a [roadmap item](docs/ios-roadmap.md).
+**Android only** for now. Build in Android Studio or with `./gradlew assembleDebug` and sideload the APK. iOS is a [roadmap item](docs/ios-roadmap.md).
 
-This repo currently pins **Meta Wearables DAT 0.4.0** (`expo-meta-wearables@0.4.0`). Voice works over Bluetooth Hands-Free even when the DAT SDK is not registered. Camera needs your own Wearables Developer Center app. DAT 0.9.0 changed the camera session API (`DeviceSession` + `addCamera`); that upgrade is a follow-up and is **not** in this release.
+This repo pins **Meta Wearables DAT 0.9.0** (`mwdat-core` + `mwdat-camera`). Voice works over Bluetooth Hands-Free even when the DAT SDK is not registered. Camera uses `Wearables.createSession` → wait for `STARTED` → `addCamera()` / `Camera.stream`. Sessions fail closed unless the glasses HFP microphone is actually routed (or you enable **Phone mic (debug)** in Settings).
 
 ## Quick start
 
@@ -22,7 +22,7 @@ This repo currently pins **Meta Wearables DAT 0.4.0** (`expo-meta-wearables@0.4.
 
 ## Security
 
-- Do not use someone else’s Meta App ID or bake a real agent token into `EXPO_PUBLIC_*` (those values ship inside the APK).
+- Do not use someone else’s Meta App ID or bake a real agent token into the APK. Enter URL + token in Settings.
 - Your adapter/gateway **must reject missing tokens**. This client cannot protect an open WebSocket.
 - After connect, the backend can request photos/video. Treat the WebSocket as full glasses mic + camera access. Details: [docs/security.md](docs/security.md).
 
@@ -30,8 +30,8 @@ This repo currently pins **Meta Wearables DAT 0.4.0** (`expo-meta-wearables@0.4.
 
 | Doc | What it covers |
 |---|---|
-| [Getting started](docs/getting-started.md) | Node, GitHub Packages token, prebuild, sideload |
-| [Glasses setup](docs/glasses-setup.md) | Developer Mode, HFP vs DAT, registration |
+| [Getting started](docs/getting-started.md) | Android Studio, JDK 17, GitHub Packages token, sideload |
+| [Glasses setup](docs/glasses-setup.md) | Developer Mode, fail-closed HFP, DAT camera permission |
 | [Protocol](docs/protocol.md) | JSON WebSocket messages (source of truth) |
 | [Harness adapters](docs/harnesses/README.md) | OpenClaw, Hermes, generic sidecar |
 | [Security](docs/security.md) | Tokens, Tailscale, remote camera |

@@ -19,6 +19,6 @@ Include:
 
 ## Hard rules for contributors
 
-- Never commit `.env`, `local.properties`, keystores, or real `EXPO_PUBLIC_AUTH_TOKEN` / Meta client tokens.
+- Never commit `.env`, `local.properties`, keystores, or real agent tokens / Meta client tokens.
 - Default WebSocket URL and token must stay empty.
 - Do not add `?token=` query-string auth. Use `Authorization: Bearer` only.

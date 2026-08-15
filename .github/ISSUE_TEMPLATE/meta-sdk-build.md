@@ -1,6 +1,6 @@
 ---
 name: Meta SDK / Gradle build
-about: Cannot resolve mwdat, duplicate classes, or prebuild failure
+about: Cannot resolve mwdat, or other Gradle / DAT failures
 labels: build
 ---
 
@@ -10,4 +10,4 @@ labels: build
 
 **Error text** (no secrets)
 
-**expo-meta-wearables / DAT version** (should be 0.4.0 unless you forked)
+**DAT version** (should be 0.9.0 unless you forked)

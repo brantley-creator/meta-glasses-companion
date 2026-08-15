@@ -1,0 +1,9 @@
+## Android SDK (Android Studio writes this automatically)
+# sdk.dir=/Users/YOU/Library/Android/sdk
+
+## GitHub Packages PAT with read:packages (required to resolve mwdat-core / mwdat-camera)
+# github_token=ghp_...
+
+## Optional Wearables Developer Center credentials (camera). Default App ID 0 is voice-only.
+# MWDAT_APPLICATION_ID=0
+# MWDAT_CLIENT_TOKEN=

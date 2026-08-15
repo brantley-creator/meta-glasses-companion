@@ -4,17 +4,15 @@ This is an **Android DAT** companion (phone-as-bridge). It is not a Meta Ray-Ban
 
 ## Pin the SDK
 
-Installed / patched version: **DAT 0.4.0** via `expo-meta-wearables@0.4.0` and [`scripts/meta-wearables-files/build.gradle`](scripts/meta-wearables-files/build.gradle).
+Installed version: **DAT 0.9.0** via `mwdat-core` and `mwdat-camera` in [`gradle/libs.versions.toml`](gradle/libs.versions.toml). GitHub Packages: `https://maven.pkg.github.com/facebook/meta-wearables-dat-android`. Auth is `GITHUB_TOKEN` or `local.properties` `github_token`.
 
-Native Kotlin is copied over `node_modules` on `npm install` by [`scripts/patch-meta-wearables.js`](scripts/patch-meta-wearables.js). Edit files under `scripts/meta-wearables-files/`, not only `node_modules`.
-
-DAT **0.9.0** removed `Wearables.startStreamSession`. Camera is `Wearables.createSession` → wait for `STARTED` → `addCamera()` / `Camera.stream`. Do not copy 0.9 symbols into this 0.4 tree. Do not restart a `PAUSED` session if/when 0.9 is adopted.
+Camera is `Wearables.createSession` → wait for `STARTED` → `addCamera()` / `Camera.stream`. Do not use 0.4 symbols (`Wearables.startStreamSession`, `StreamSession`). Do not restart a `PAUSED` session.
 
 ## Live docs (before changing DAT code)
 
 1. Query `https://mcp.developer.meta.com/wearables` with `search_dat_docs` (Markdown).
 2. Cross-check `https://wearables.developer.meta.com/llms.txt` (or `?full=true`).
-3. Resolve symbols against the **0.4** Android API reference, not `latest`.
+3. Resolve symbols against the **0.9** Android API reference, not older pages.
 
 Cursor MCP snippet:
 
@@ -31,10 +29,12 @@ Cursor MCP snippet:
 
 ## Audio vs camera
 
-DAT does not provide glasses microphone samples. Voice is Android Bluetooth **HFP** (`AudioRecord` + SCO) in the patched native module. Wearable **camera** permission is a separate Meta AI grant. `RECORD_AUDIO` is not a substitute.
+DAT does not provide glasses microphone samples. Voice is Android Bluetooth **HFP** (`AudioRouter` + `setCommunicationDevice` + `AudioRecord`). Wearable **camera** permission is a separate Meta AI grant via `Wearables.RequestPermissionContract()`. `RECORD_AUDIO` is not a substitute.
 
-Keep Bluetooth-only fallback: if `Wearables.initialize` fails, voice must still work.
+Sessions **fail closed** unless the glasses SCO device is the active communication device. The Settings **Phone mic (debug)** toggle is the only bypass.
+
+Keep Bluetooth-only fallback: if `Wearables.initialize` fails, voice must still work. Camera stays gated.
 
 ## Credentials
 
-Meta App ID / client token come from env (`EXPO_PUBLIC_META_APP_ID`, `EXPO_PUBLIC_META_CLIENT_TOKEN`) at prebuild. Never commit real values. GitHub Packages auth is `GITHUB_TOKEN` / `local.properties` `github_token`.
+Meta App ID / client token come from `local.properties` or env `MWDAT_APPLICATION_ID` / `MWDAT_CLIENT_TOKEN` (default App ID `0` for voice-only). Manifest meta-data keys: `com.meta.wearable.mwdat.APPLICATION_ID` and `CLIENT_TOKEN`. Never commit real values.

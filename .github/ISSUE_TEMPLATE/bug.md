@@ -8,7 +8,7 @@ labels: bug
 
 **Glasses model + firmware / Meta AI version**
 
-**Build** (local Gradle / EAS profile)
+**Build** (local `./gradlew assembleDebug` / Android Studio)
 
 **What happened**
 

@@ -1,35 +1,13 @@
-# dependencies
-node_modules/
-
-# Expo
-.expo/
-dist/
-web-build/
-expo-env.d.ts
-
-# Native prebuild output
-ios/
-android/
-*.orig.*
-*.jks
-*.p8
-*.p12
-*.key
-*.mobileprovision
-*.keystore
-*.aar
-
-# Metro
-.metro-health-check*
-
-# debug
-npm-debug.*
-yarn-debug.*
-yarn-error.*
-
-# macOS
-.DS_Store
-*.pem
+# Gradle / Android
+.gradle/
+**/build/
+local.properties
+*.iml
+.idea/
+.cxx/
+captures/
+*.apk
+*.aab
 
 # env / secrets
 .env
@@ -37,8 +15,18 @@ yarn-error.*
 !.env.example
 google-services.json
 credentials.json
-local.properties
+*.jks
+*.p8
+*.p12
+*.key
+*.mobileprovision
+*.keystore
 
-# typescript
-*.tsbuildinfo
-.vercel
+# macOS
+.DS_Store
+*.pem
+
+# local toolchains (not committed)
+.jdk/
+.android-sdk/
+

@@ -1,10 +1,10 @@
 # Glasses setup
 
-Requirements below match Meta Wearables DAT **0.9.0** public docs (August 2026). This app still **builds against DAT 0.4.0** for native camera code; firmware/Meta AI versions on the device should still be current.
+Requirements below match Meta Wearables DAT **0.9.0** public docs (August 2026). This app builds against DAT 0.9.0.
 
 | Component | Expect |
 |---|---|
-| Android phone | API 31+ (app `minSdkVersion`) |
+| Android phone | API 31+ (app `minSdk`) |
 | Meta AI app | **V282+** |
 | Ray-Ban Meta / “Meta glasses” | Firmware **V126+** |
 | Oakley Meta HSTN / Vanguard | Firmware **V126+** |
@@ -30,22 +30,27 @@ Pair the glasses in Android Bluetooth settings as a headset. The OS routes mic/s
 | **HFP** | Bidirectional, typically **8 kHz mono**. Used to capture your voice and play replies. Quality drops vs music. Beamforming favors the **wearer** and suppresses nearby voices — that is expected. |
 | **A2DP** | High-quality playback only. **Mutually exclusive** with HFP. |
 
-DAT does **not** stream glasses microphone samples. This app uses Android `AudioRecord` + Bluetooth SCO. Glasses audio is upsampled to 16 kHz before it is sent on the WebSocket.
+DAT does **not** stream glasses microphone samples. This app uses Android `AudioRecord` + `AudioManager.setCommunicationDevice()` on the glasses SCO device. Glasses audio is upsampled to 16 kHz before it is sent on the WebSocket.
 
-Pairing path in the app: **Settings → Meta Smart Glasses** (opens system Bluetooth).
+The app **fails closed** if that SCO route is not verified. It will not open the agent WebSocket, and the Voice tab shows **Not routed**. Enable **Phone mic (debug)** in Settings only for desk testing without glasses.
 
-Voice works in **Bluetooth-only mode** even if Meta SDK registration fails (no App ID, or `Wearables.initialize` errors). Camera buttons/commands will no-op.
+Pairing path in the app: **Settings → Bluetooth settings**.
+
+Voice works in **Bluetooth-only mode** even if Meta SDK registration fails (no App ID, or `Wearables.initialize` errors). Camera commands will return a failure transcript.
 
 ### 2. DAT registration — camera / photos
 
 Registration links **this** Android package to Meta AI. Wearable **camera permission** is a second step inside Meta AI (temporary or persistent). `RECORD_AUDIO` is not a substitute.
 
-In the app: **Settings → Register with Meta AI**.
+In the app:
+
+1. **Settings → Register with Meta AI**
+2. **Settings → Request glasses camera permission**
 
 Then:
 
-- You need your own Wearables Developer Center **App ID** and **client token** baked in at prebuild (`EXPO_PUBLIC_META_*`).
-- If you are not registered, photo/video commands from the agent fail closed.
+- You need your own Wearables Developer Center **App ID** and **client token** at build time (`MWDAT_APPLICATION_ID` / `MWDAT_CLIENT_TOKEN` in `local.properties` or the environment).
+- If you are not registered or camera permission is denied, photo/video commands from the agent fail closed.
 
 ## Package identity
 
