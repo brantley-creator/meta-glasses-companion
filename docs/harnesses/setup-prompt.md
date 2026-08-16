@@ -1,6 +1,6 @@
 # Give this prompt to your harness
 
-You should not have to hand-configure OpenClaw, Hermes, Tailscale, and STT/TTS unless you want to. Copy the block below into **your** agent (OpenClaw, Hermes, Cursor, etc.). It should set up the glasses sidecar on the machine that already runs the harness, then print two values for the Android app.
+Copy the block below into **your** agent (OpenClaw, Hermes, Cursor, etc.). That agent should install the glasses sidecar from this repo, pick a URL the phone can reach, and print two Settings fields. You should not have to hand-configure the harness HTTP API, STT/TTS, or networking unless the agent says it is stuck.
 
 You still paste those two values into **Glasses Companion → Settings**. The phone does not speak OpenClaw’s gateway protocol or Hermes RPC.
 
@@ -18,15 +18,15 @@ Read these files in the repo (clone https://github.com/brantley-creator/meta-gla
 - docs/harnesses/README.md
 
 Hard rules:
-- Do NOT tell the phone to use OpenClaw gateway port 18789, Hermes’s API port, or any connect/hello-ok WebSocket. Those are different protocols.
+- Do NOT tell the phone to use the harness’s native listen port (OpenClaw gateway, Hermes API, etc.). Those are different protocols. The phone URL is this sidecar (default port 7443).
 - The phone speaks JSON text WebSocket: session_start, audio_chunk (16 kHz PCM16 mono, base64 in payload), interrupt, session_end. Replies: transcript_update, turn_start, audio_chunk, turn_end. Auth is Authorization: Bearer <token> only. No ?token= query string.
-- Keep the harness (OpenClaw/Hermes/other) on loopback. The sidecar calls POST {HARNESS_BASE_URL}/chat/completions. Do not await that POST on the WebSocket receive loop.
+- Keep the harness (OpenClaw/Hermes/other) on loopback. The sidecar calls POST {HARNESS_BASE_URL}/chat/completions. Do not await that POST on the WebSocket receive loop. If OpenClaw is on this machine, HARNESS_BASE_URL is its loopback HTTP API (often :18789/v1). That stays on this host — it is not the Settings URL.
 - GLASSES_ADAPTER_TOKEN must be a new long random secret, different from the harness API key. Never print harness keys, OpenAI keys, or .env contents except the two paste fields.
 - Do not invent a URL. If you cannot determine a reachable address, say why and stop.
 - Do not claim you created a Meta Developer Center app. Package identity for this APK is com.smartglasses.companion, URL scheme glassescompanion. Developer Mode can use App ID 0 for voice + Register with Meta AI. Camera on a release-signed APK needs their own Wearables project matching that package and signing cert.
 
 Do this:
-1. Detect what is running: OpenClaw (typical loopback :18789 /v1), Hermes API server, or another OpenAI-compatible /v1. If none, use HARNESS_KIND=echo so they can test glasses audio.
+1. Detect what is running: OpenClaw (typical loopback HTTP /v1), Hermes API server, or another OpenAI-compatible /v1. If none, use HARNESS_KIND=echo so they can test glasses audio.
 2. From the repo, set up adapters/: venv, pip install -r requirements.txt, copy .env.example to .env (gitignored).
 3. Fill .env:
    - GLASSES_ADAPTER_TOKEN = cryptographically random (e.g. 32+ bytes hex)
@@ -35,17 +35,18 @@ Do this:
    - HARNESS_API_KEY = existing harness key from their config (do not create a new OpenClaw token unless they ask)
    - STT_* and TTS_* from env they already have (OPENAI_API_KEY is fine). Echo still needs STT/TTS. If missing, tell them STT/TTS is required.
    - Leave SEND_TASK_FRAMES=0. Do not send task_start; a missed task_end mutes the glasses for the rest of the session.
-4. Network:
-   - If Tailscale is up, use `tailscale ip -4` and bind the sidecar so the phone can reach it (tailnet-only). URL like ws://100.x.x.x:7443 for the debug APK, or wss:// if they use Tailscale Serve.
-   - If no Tailscale and no TLS hostname, do not guess. Tell them to install Tailscale on phone + this host, or put Serve in front.
-   - Default bind in .env.example is 127.0.0.1 which the phone cannot reach. Only change to 0.0.0.0 on a tailnet-only host.
-5. Start the sidecar from adapters/ with `./scripts/sidecar start` so it survives closing the editor. On macOS that also runs under caffeinate so idle sleep does not kill Tailscale pings. Confirm it listens (`./scripts/sidecar status`). `python -m glasses_adapter` is fine for a watched foreground run.
+4. Network (you figure this out; the human should not):
+   - The phone must reach this sidecar. The harness stays on loopback. Do not expose the sidecar on the public internet.
+   - Prefer a path that already exists: Tailscale (`tailscale ip -4`, debug APK can use ws://100.x.x.x:7443; release APK needs wss:// via Tailscale Serve or another TLS terminator), or another private overlay / LAN the phone is already on.
+   - If you cannot determine a reachable address, say why and stop. Do not invent a URL. Do not tell them to paste 0.0.0.0 or 127.0.0.1 (that is this machine, not the phone).
+   - Default bind in .env.example is 127.0.0.1 which the phone cannot reach. Only bind 0.0.0.0 on a host that is already private (tailnet or equivalent firewall).
+5. Start the sidecar from adapters/ with `./scripts/sidecar start` so it survives closing the editor. On macOS that also runs under caffeinate so idle sleep does not drop the phone’s WebSocket pings. Confirm it listens (`./scripts/sidecar status`). `python -m glasses_adapter` is fine for a watched foreground run.
 6. Finish with this block and nothing else sensitive:
 
 PASTE INTO GLASSES COMPANION → SETTINGS
 WebSocket URL: …
 Adapter auth token: …
-Notes: (Tailscale required / echo mode / STT missing / etc.)
+Notes: (how the phone reaches this host / echo mode / STT missing / etc.)
 ```
 
 ## What you do after it answers

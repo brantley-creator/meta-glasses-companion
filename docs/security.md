@@ -2,6 +2,8 @@
 
 This app is a **remote mic (and optionally camera)** for whatever is on the other end of the WebSocket. Configure the backend as if it could hear and see everything the glasses can.
 
+**You run this at your own risk.** You are solely responsible for authenticating and isolating the sidecar. The authors and contributors are not liable for security breaches, unauthorized access, or leaked glasses audio/video if the sidecar is bound too widely, the token is weak or shared, or the socket is otherwise left open. See the [MIT License](../LICENSE).
+
 ## Must do
 
 1. **Require a token** on the adapter. The Android client refuses to connect with an empty URL or token, but a misconfigured server that accepts anonymous sockets is still your incident.

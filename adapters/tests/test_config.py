@@ -12,6 +12,7 @@ def _base_env(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("STT_API_KEY", "sk-stt")
     monkeypatch.setenv("TTS_API_KEY", "sk-tts")
     monkeypatch.setenv("HARNESS_KIND", "openai")
+    monkeypatch.setenv("HARNESS_BASE_URL", "http://127.0.0.1:9/v1")
     monkeypatch.delenv("OPENAI_API_KEY", raising=False)
     monkeypatch.delenv("TTS_MODEL", raising=False)
     monkeypatch.delenv("STT_MODEL", raising=False)
@@ -62,6 +63,21 @@ def test_echo_mode_still_needs_speech_keys(monkeypatch: pytest.MonkeyPatch) -> N
     settings = load_settings()
     assert settings.harness_kind == "echo"
     assert settings.stt_api_key == "sk-stt"
+
+
+def test_openai_requires_harness_url(monkeypatch: pytest.MonkeyPatch) -> None:
+    _base_env(monkeypatch)
+    monkeypatch.setenv("HARNESS_BASE_URL", "")
+    with pytest.raises(SystemExit, match="HARNESS_BASE_URL"):
+        load_settings()
+
+
+def test_echo_allows_empty_harness_url(monkeypatch: pytest.MonkeyPatch) -> None:
+    _base_env(monkeypatch)
+    monkeypatch.setenv("HARNESS_KIND", "echo")
+    monkeypatch.setenv("HARNESS_BASE_URL", "")
+    settings = load_settings()
+    assert settings.harness_base_url == ""
 
 
 def test_rejects_unknown_harness_kind(monkeypatch: pytest.MonkeyPatch) -> None:

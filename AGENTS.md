@@ -41,7 +41,7 @@ Keep Bluetooth-only fallback: if `Wearables.initialize` fails, voice must still 
 
 ## Harness setup (for humans, not DAT)
 
-If you are helping someone connect OpenClaw, Hermes, or another agent: do **not** point the phone at `:18789`. Give them [docs/harnesses/setup-prompt.md](docs/harnesses/setup-prompt.md), or follow that prompt yourself on the machine that already runs the harness. Print only the sidecar WebSocket URL and `GLASSES_ADAPTER_TOKEN` for Settings.
+If you are helping someone connect OpenClaw, Hermes, or another agent: do **not** point the phone at the harness’s native listen port. Give them [docs/harnesses/setup-prompt.md](docs/harnesses/setup-prompt.md), or follow that prompt yourself on the machine that already runs the harness. Print only the sidecar WebSocket URL and `GLASSES_ADAPTER_TOKEN` for Settings.
 
 ## Credentials
 

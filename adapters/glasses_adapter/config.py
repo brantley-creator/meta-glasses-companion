@@ -53,12 +53,16 @@ def load_settings() -> Settings:
     if not tts_api_key:
         raise SystemExit("TTS_API_KEY is required (or set STT_API_KEY as fallback).")
 
+    harness_base_url = os.getenv("HARNESS_BASE_URL", "").strip().rstrip("/")
+    if kind != "echo" and not harness_base_url:
+        raise SystemExit("HARNESS_BASE_URL is required unless HARNESS_KIND=echo.")
+
     return Settings(
         token=token,
         host=os.getenv("GLASSES_ADAPTER_HOST", "127.0.0.1").strip() or "127.0.0.1",
         port=int(os.getenv("GLASSES_ADAPTER_PORT", "7443")),
         harness_kind=kind,
-        harness_base_url=os.getenv("HARNESS_BASE_URL", "http://127.0.0.1:18789/v1").rstrip("/"),
+        harness_base_url=harness_base_url,
         harness_api_key=os.getenv("HARNESS_API_KEY", "").strip(),
         harness_model=os.getenv("HARNESS_MODEL", "").strip(),
         stt_base_url=os.getenv("STT_BASE_URL", "https://api.openai.com/v1").rstrip("/"),

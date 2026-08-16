@@ -62,4 +62,4 @@ This public app uses `com.smartglasses.companion`. It will **not** upgrade over 
 
 ## Next: connect your agent
 
-After HFP works, give your harness the [setup prompt](harnesses/setup-prompt.md) and paste the URL + token it prints into Settings. Do not point the phone at OpenClaw port `18789`.
+After HFP works, give your harness the [setup prompt](harnesses/setup-prompt.md) and paste the URL + token it prints into Settings. That URL is the sidecar, not your agent’s own listen port.

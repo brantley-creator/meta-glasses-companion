@@ -66,29 +66,22 @@ This does not open a WebSocket and does not need a sidecar URL. If loopback work
 
 ## 5. Connect a harness
 
-**Easiest:** copy the [setup prompt](harnesses/setup-prompt.md) into OpenClaw, Hermes, or any coding agent on the machine that already runs your harness. It should install the sidecar and print:
+This repo does not include your agent. It includes a **sidecar** (`adapters/`) and a **prompt** so *your* harness can wire that sidecar up.
+
+**Easiest:** copy the [setup prompt](harnesses/setup-prompt.md) into OpenClaw, Hermes, Cursor, or any coding agent on the machine that already runs your harness. It should install the sidecar and print:
 
 ```
-WebSocket URL: ws://100.x.x.x:7443
+WebSocket URL: …
 Adapter auth token: …
 ```
 
-Paste those into the app **Settings**. Do not use port `18789`.
+Paste those into the app **Settings**, then **Save connection**. Use whatever URL the prompt printed — do not invent one, and do not paste your harness’s own listen port.
 
-**Manual:** run the [sidecar](../adapters/README.md) yourself:
+The prompt’s job includes picking a path the phone can reach. You should not have to configure a VPN by hand unless the harness says it could not find one.
 
-```bash
-cd adapters
-python3 -m venv .venv
-source .venv/bin/activate
-pip install -r requirements.txt
-cp .env.example .env
-# set GLASSES_ADAPTER_TOKEN, STT/TTS keys, and HARNESS_*
-./scripts/sidecar start    # background; holds Mac idle sleep
-# or: python -m glasses_adapter
-```
+You run the sidecar **at your own risk**. If it is reachable without a token or on the public internet, that is a live glasses microphone. See [security](security.md).
 
-In Settings, paste the sidecar **WebSocket URL** and **adapter token**, then **Save connection**. Debug APK allows Tailscale `ws://`. Prefer `wss://` when you have Tailscale Serve.
+**Manual:** run the [sidecar](../adapters/README.md) yourself only if you want to skip the prompt.
 
 Then start a session. Confirm glasses audio with **Loopback test** first if you have not already.
 

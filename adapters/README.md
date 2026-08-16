@@ -60,7 +60,7 @@ In the app **Settings**:
 - WebSocket URL: `ws://<this-machine-tailscale-ip>:7443` (debug APK) or `wss://…`
 - Auth token: the same `GLASSES_ADAPTER_TOKEN`
 
-Do **not** point the app at OpenClaw `:18789` or Hermes’s API port. Those are HTTP/RPC, not this protocol. Do not paste `0.0.0.0` as the phone URL.
+Paste the sidecar URL (this process, default port **7443**), not your harness’s own listen port. Do not paste `0.0.0.0` as the phone URL.
 
 ## Harness kinds (`HARNESS_KIND`)
 
@@ -94,6 +94,8 @@ on session_end / socket close / interrupt:
 - Camera `command` values are not sent automatically.
 
 ## Security
+
+You run this sidecar **at your own risk**. Anyone who can reach an unauthenticated or publicly bound socket can hear (and, if you add camera commands, see) through the glasses. The authors are not liable if you leave it open. MIT License: [../LICENSE](../LICENSE).
 
 - Require a long random `GLASSES_ADAPTER_TOKEN`. Reject connections without it (this server does).
 - Default bind is `127.0.0.1`. On Tailscale you can bind `0.0.0.0` **on a tailnet-only host**, or use Tailscale Serve for `wss://`.

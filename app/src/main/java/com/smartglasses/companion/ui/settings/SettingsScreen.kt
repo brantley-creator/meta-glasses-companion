@@ -126,7 +126,7 @@ fun SettingsScreen(
 
         SectionTitle("Adapter connection")
         Text(
-            "Paste the sidecar WebSocket URL and adapter token. This phone speaks only the glasses protocol — not OpenClaw, Hermes, or any other harness. Do not use port 18789.",
+            "Paste the two values your harness printed. This phone speaks only the glasses protocol — not your agent's native API.",
             color = TextMuted,
             fontSize = 12.sp,
             modifier = Modifier.padding(bottom = 8.dp),

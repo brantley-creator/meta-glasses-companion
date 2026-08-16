@@ -30,9 +30,9 @@ If the session is `PAUSED`, the app stops expecting frames and does not force a 
 
 Release builds only allow `ws://` to localhost / emulator. Use the debug APK for Tailscale `ws://100.x.x.x`, or put Tailscale Serve in front and use `wss://`.
 
-## Pointed the app at `:18789` and nothing works
+## Pointed the app at the harness’s own port and nothing works
 
-That is OpenClaw’s gateway RPC, not the glasses protocol. Give your harness the [setup prompt](harnesses/setup-prompt.md), or run [`adapters/`](../adapters/README.md) and connect to port **7443** with `GLASSES_ADAPTER_TOKEN`.
+The phone must speak the glasses protocol to **this repo’s sidecar** (default **7443**), not OpenClaw’s gateway, Hermes’s API port, or any other harness listen port. Give your harness the [setup prompt](harnesses/setup-prompt.md) and paste the two fields it prints. OpenClaw users: the sidecar calls OpenClaw over loopback HTTP; that is not the URL that goes in Settings. See [openclaw.md](harnesses/openclaw.md).
 
 ## Session drops mid-conversation (`sent ping but didn't receive pong`)
 

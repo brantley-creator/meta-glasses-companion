@@ -1,5 +1,7 @@
 # Security policy
 
+This project is provided **as is**. Operators are solely responsible for securing the sidecar (token, bind address, private network). Maintainers are not liable for breaches that follow from an open or misconfigured adapter. See [docs/security.md](docs/security.md) and the [MIT License](LICENSE).
+
 ## Reporting a vulnerability
 
 Do **not** file secrets, tokens, or exploit details in a public GitHub issue.

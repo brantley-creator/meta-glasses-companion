@@ -12,7 +12,7 @@ This repo ships a runnable sidecar in [`adapters/`](../../adapters/README.md). *
 
 | Harness | Native live PCM on this protocol? | How to connect | Status |
 |---|---|---|---|
-| **OpenClaw** | No. Gateway WS is `connect` / `hello-ok` on `:18789`. | Sidecar → OpenClaw OpenAI-compatible HTTP API (loopback). | [First-class](openclaw.md) |
+| **OpenClaw** | No. Its gateway is a different protocol. | Sidecar → OpenClaw OpenAI-compatible HTTP API (loopback). | [First-class](openclaw.md) |
 | **Hermes Agent** | No. Voice stays inside Hermes; HTTP API is OpenAI-compatible. | Sidecar → Hermes `/v1/chat/completions`. | [First-class](hermes.md) |
 | **Any OpenAI-compatible HTTP API** | No. | Same sidecar, `HARNESS_KIND=openai`. | [First-class](generic.md) |
 | **Pipecat** | Not this schema, but it has WebSocket transports. | Implement the glasses protocol as a Pipecat transport, or run this sidecar in front. | [First-class](pipecat.md) |
@@ -23,14 +23,14 @@ This repo ships a runnable sidecar in [`adapters/`](../../adapters/README.md). *
 
 ## What to type in the Android app
 
-Settings fields are **sidecar** coordinates, never the harness’s native port.
+Settings fields are **sidecar** coordinates, never the harness’s native port. Paste whatever the [setup prompt](setup-prompt.md) printed.
 
-| Field | Example | Not this |
+| Field | Use this | Not this |
 |---|---|---|
-| WebSocket URL | `ws://100.x.x.x:7443` or `wss://adapter.your-tailnet.ts.net` | `ws://127.0.0.1:18789` (OpenClaw gateway) |
-| Auth token | `GLASSES_ADAPTER_TOKEN` | OpenClaw gateway token / Hermes `API_SERVER_KEY` |
+| WebSocket URL | The URL the prompt printed | Your harness’s own listen port |
+| Auth token | `GLASSES_ADAPTER_TOKEN` from that same printout | The harness API key |
 
-The debug APK allows cleartext `ws://` so Tailscale IPs work. Prefer `wss://` (Tailscale Serve) whenever there is a non-loopback hop.
+The debug APK allows cleartext `ws://` on a private network. A release APK needs `wss://` (or localhost). The harness should choose; do not point the phone at a public IP.
 
 ## Security envelope
 
