@@ -1,8 +1,18 @@
 from __future__ import annotations
 
+import json
+import logging
 from typing import Any
 
 import aiohttp
+
+log = logging.getLogger("glasses_adapter.harness")
+
+AUTH_ERROR_SPEECH = "I could not reach the agent. Check the API key on the sidecar."
+
+
+class HarnessAuthError(Exception):
+    """401/403 from the harness HTTP API. Do not retry with a different key."""
 
 
 class OpenAiCompatHarness:
@@ -51,9 +61,16 @@ class OpenAiCompatHarness:
             headers["Authorization"] = f"Bearer {self._settings.harness_api_key}"
 
         url = f"{self._settings.harness_base_url}/chat/completions"
-        async with self._http.post(url, json=body, headers=headers, timeout=aiohttp.ClientTimeout(total=120)) as resp:
-            payload = await resp.json(content_type=None)
+        timeout = aiohttp.ClientTimeout(total=self._settings.harness_timeout_s)
+        async with self._http.post(url, json=body, headers=headers, timeout=timeout) as resp:
+            raw = await resp.read()
+            payload = _parse_json(raw)
+            if resp.status in (401, 403):
+                log.warning("harness auth failed status=%s", resp.status)
+                history.pop()
+                raise HarnessAuthError(AUTH_ERROR_SPEECH)
             if resp.status >= 400:
+                history.pop()
                 raise RuntimeError(f"Harness {resp.status}: {str(payload)[:400]}")
 
         text = _extract_text(payload)
@@ -61,7 +78,16 @@ class OpenAiCompatHarness:
         return text
 
 
+def _parse_json(raw: bytes) -> Any:
+    try:
+        return json.loads(raw.decode("utf-8"))
+    except (UnicodeDecodeError, json.JSONDecodeError):
+        return {"error": "non-JSON body"}
+
+
 def _extract_text(payload: dict[str, Any]) -> str:
+    if not isinstance(payload, dict):
+        raise RuntimeError("Harness returned no text.")
     choices = payload.get("choices") or []
     if choices:
         message = choices[0].get("message") or {}

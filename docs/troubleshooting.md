@@ -34,6 +34,14 @@ Release builds only allow `ws://` to localhost / emulator. Use the debug APK for
 
 That is OpenClaw’s gateway RPC, not the glasses protocol. Give your harness the [setup prompt](harnesses/setup-prompt.md), or run [`adapters/`](../adapters/README.md) and connect to port **7443** with `GLASSES_ADAPTER_TOKEN`.
 
+## Session drops mid-conversation (`sent ping but didn't receive pong`)
+
+The phone closed the WebSocket because the sidecar stopped answering pings. Typical causes: the laptop slept, Tailscale stalled, or the sidecar process died when the editor closed.
+
+On the sidecar host: `cd adapters && ./scripts/sidecar start` (macOS uses `caffeinate` so idle sleep does not take Tailscale down). Leave a MacBook lid open; closing it still sleeps the machine. Check `./scripts/sidecar status` and `./scripts/sidecar logs`.
+
+A long agent turn should not block pings — the sidecar runs STT/harness/TTS off the receive loop. If it still drops only during huge tool runs, the host or tailnet is the problem, not VAD.
+
 ## Session button does nothing / immediately errors
 
 URL and auth token must both be set. The client fail-closes without them. If the glasses mic is not routed, the UI shows **Glasses microphone not routed.**

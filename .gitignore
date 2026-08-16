@@ -31,6 +31,8 @@ __pycache__/
 *.py[cod]
 .venv/
 adapters/.venv/
+adapters/logs/
+.pytest_cache/
 
 # local toolchains (not committed)
 .jdk/

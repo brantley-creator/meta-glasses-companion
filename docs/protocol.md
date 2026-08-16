@@ -146,4 +146,6 @@ Known `action` values:
 { "type": "error", "message": "human readable" }
 ```
 
-Logged on the device. Do not put secrets in `message`.
+Logged on the device. Do not put secrets in `message`. The bundled sidecar also speaks a short line and sends `turn_end`, because `error` alone does not show in the UI.
+
+Do **not** send `task_start` unless you always send a matching `task_end` (success, error, cancel, and socket close). A missed `task_end` leaves the glasses muted for the rest of the session. The bundled sidecar leaves these off.

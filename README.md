@@ -21,7 +21,7 @@ This repo pins **Meta Wearables DAT 0.9.0** (`mwdat-core` + `mwdat-camera`). Voi
 4. Copy the [setup prompt](docs/harnesses/setup-prompt.md) into your harness (OpenClaw, Hermes, or any coding agent). It should start the sidecar and print a WebSocket URL + token.
 5. In the app Settings, paste those two values. Do not use port `18789`.
 
-Manual sidecar commands: [adapters/README.md](adapters/README.md). Protocol: [docs/protocol.md](docs/protocol.md). Per-harness notes: [Harness adapters](docs/harnesses/README.md).
+Manual sidecar commands: [adapters/README.md](adapters/README.md) (`./scripts/sidecar start` to keep it running). Protocol: [docs/protocol.md](docs/protocol.md). Per-harness notes: [Harness adapters](docs/harnesses/README.md).
 
 ## Security
 

@@ -12,6 +12,10 @@ class EnergyVad:
         self._silence = 0
         self._in_speech = False
 
+    @property
+    def in_speech(self) -> bool:
+        return self._in_speech
+
     def reset(self) -> None:
         self._speech.clear()
         self._silence = 0

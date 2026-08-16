@@ -84,7 +84,8 @@ source .venv/bin/activate
 pip install -r requirements.txt
 cp .env.example .env
 # set GLASSES_ADAPTER_TOKEN, STT/TTS keys, and HARNESS_*
-python -m glasses_adapter
+./scripts/sidecar start    # background; holds Mac idle sleep
+# or: python -m glasses_adapter
 ```
 
 In Settings, paste the sidecar **WebSocket URL** and **adapter token**, then **Save connection**. Debug APK allows Tailscale `ws://`. Prefer `wss://` when you have Tailscale Serve.

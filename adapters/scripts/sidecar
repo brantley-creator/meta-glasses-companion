@@ -1,0 +1,264 @@
+#!/usr/bin/env bash
+# Start, stop, or check the glasses sidecar without leaving Cursor open.
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+PYTHON="$ROOT/.venv/bin/python"
+CAFFEINATE="/usr/bin/caffeinate"
+PIDFILE="$ROOT/logs/sidecar.pid"
+STDOUT_LOG="$ROOT/logs/sidecar.stdout.log"
+LABEL="com.smartglasses.companion.sidecar"
+PLIST="$HOME/Library/LaunchAgents/${LABEL}.plist"
+IS_DARWIN=0
+if [[ "$(uname -s)" == "Darwin" ]]; then
+  IS_DARWIN=1
+fi
+
+port() {
+  local value="7443"
+  if [[ -f "$ROOT/.env" ]]; then
+    local line
+    line="$(grep -E '^GLASSES_ADAPTER_PORT=' "$ROOT/.env" | tail -n 1 || true)"
+    if [[ -n "$line" ]]; then
+      value="${line#GLASSES_ADAPTER_PORT=}"
+      value="${value%%$'\r'}"
+      value="${value#\"}"
+      value="${value%\"}"
+    fi
+  fi
+  printf '%s' "$value"
+}
+
+ws_hint() {
+  local ts=""
+  if command -v tailscale >/dev/null 2>&1; then
+    ts="$(tailscale ip -4 2>/dev/null | head -n 1 || true)"
+  fi
+  if [[ -n "$ts" ]]; then
+    printf 'ws://%s:%s' "$ts" "$(port)"
+  else
+    printf 'ws://<tailscale-ip>:%s' "$(port)"
+  fi
+}
+
+listener_pid() {
+  lsof -nP -t -iTCP:"$(port)" -sTCP:LISTEN 2>/dev/null | head -n 1 || true
+}
+
+pidfile_pid() {
+  if [[ -f "$PIDFILE" ]]; then
+    tr -d '[:space:]' <"$PIDFILE"
+  fi
+}
+
+is_running() {
+  local pid
+  pid="$(listener_pid)"
+  [[ -n "$pid" ]] && kill -0 "$pid" 2>/dev/null
+}
+
+wait_for_listen() {
+  local i
+  for i in 1 2 3 4 5 6 7 8 9 10; do
+    if is_running; then
+      return 0
+    fi
+    sleep 0.3
+  done
+}
+
+launchd_loaded() {
+  [[ "$IS_DARWIN" -eq 1 ]] && launchctl print "gui/$(id -u)/${LABEL}" >/dev/null 2>&1
+}
+
+require_venv() {
+  if [[ ! -x "$PYTHON" ]]; then
+    echo "Missing $PYTHON — create the venv first (see adapters/README.md)." >&2
+    exit 1
+  fi
+}
+
+cmd_status() {
+  local pid
+  pid="$(listener_pid)"
+  if [[ -n "$pid" ]]; then
+    echo "running  pid=$pid  port=$(port)  $(ws_hint)"
+    if launchd_loaded; then
+      echo "launchd  $LABEL (starts at login)"
+    else
+      echo "manual   use: $0 stop"
+    fi
+  else
+    echo "stopped  port=$(port)"
+    if [[ -f "$PLIST" ]]; then
+      echo "launchd  installed but not loaded — $0 start"
+    fi
+  fi
+}
+
+start_python() {
+  cd "$ROOT"
+  mkdir -p "$ROOT/logs"
+  if [[ "$IS_DARWIN" -eq 1 && -x "$CAFFEINATE" ]]; then
+    nohup "$CAFFEINATE" -is "$PYTHON" -m glasses_adapter >>"$STDOUT_LOG" 2>&1 &
+  else
+    nohup "$PYTHON" -m glasses_adapter >>"$STDOUT_LOG" 2>&1 &
+  fi
+  echo $! >"$PIDFILE"
+}
+
+cmd_start() {
+  if is_running; then
+    cmd_status
+    return 0
+  fi
+  require_venv
+  mkdir -p "$ROOT/logs"
+  if [[ "$IS_DARWIN" -eq 1 && -f "$PLIST" ]]; then
+    if ! launchd_loaded; then
+      launchctl bootstrap "gui/$(id -u)" "$PLIST"
+    fi
+    wait_for_listen
+    cmd_status
+    return 0
+  fi
+  start_python
+  wait_for_listen
+  if ! is_running; then
+    echo "start failed — last lines:" >&2
+    tail -n 20 "$STDOUT_LOG" >&2 || true
+    exit 1
+  fi
+  cmd_status
+}
+
+cmd_stop() {
+  if launchd_loaded; then
+    launchctl bootout "gui/$(id -u)/${LABEL}" || true
+  fi
+  local pid
+  pid="$(listener_pid)"
+  if [[ -z "$pid" ]]; then
+    pid="$(pidfile_pid)"
+  fi
+  if [[ -n "${pid:-}" ]] && kill -0 "$pid" 2>/dev/null; then
+    kill "$pid" 2>/dev/null || true
+    for _ in 1 2 3 4 5; do
+      kill -0 "$pid" 2>/dev/null || break
+      sleep 0.2
+    done
+    if kill -0 "$pid" 2>/dev/null; then
+      kill -9 "$pid" 2>/dev/null || true
+    fi
+  fi
+  rm -f "$PIDFILE"
+  echo "stopped  port=$(port)"
+}
+
+cmd_restart() {
+  cmd_stop
+  cmd_start
+}
+
+cmd_logs() {
+  local file="$ROOT/logs/sidecar.log"
+  if [[ ! -f "$file" ]]; then
+    file="$STDOUT_LOG"
+  fi
+  if [[ ! -f "$file" ]]; then
+    echo "no log yet — start the sidecar first" >&2
+    exit 1
+  fi
+  exec tail -n 80 -f "$file"
+}
+
+write_plist() {
+  mkdir -p "$(dirname "$PLIST")" "$ROOT/logs"
+  cat >"$PLIST" <<EOF
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>${LABEL}</string>
+  <key>WorkingDirectory</key>
+  <string>${ROOT}</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>${CAFFEINATE}</string>
+    <string>-is</string>
+    <string>${PYTHON}</string>
+    <string>-m</string>
+    <string>glasses_adapter</string>
+  </array>
+  <key>RunAtLoad</key>
+  <true/>
+  <key>KeepAlive</key>
+  <true/>
+  <key>StandardOutPath</key>
+  <string>${ROOT}/logs/launchd.out.log</string>
+  <key>StandardErrorPath</key>
+  <string>${ROOT}/logs/launchd.err.log</string>
+</dict>
+</plist>
+EOF
+}
+
+cmd_install() {
+  if [[ "$IS_DARWIN" -ne 1 ]]; then
+    echo "install (login start) is macOS launchd only. Use: $0 start" >&2
+    exit 1
+  fi
+  require_venv
+  if is_running && ! launchd_loaded; then
+    echo "stopping the current manual process so launchd can own it"
+    cmd_stop
+  fi
+  write_plist
+  if launchd_loaded; then
+    launchctl bootout "gui/$(id -u)/${LABEL}" || true
+  fi
+  launchctl bootstrap "gui/$(id -u)" "$PLIST"
+  wait_for_listen
+  echo "installed  $PLIST"
+  echo "starts at login; KeepAlive restarts it if it crashes"
+  echo "caffeinate -is: display may sleep; idle/system sleep is held while the sidecar is on"
+  cmd_status
+}
+
+cmd_uninstall() {
+  if [[ "$IS_DARWIN" -ne 1 ]]; then
+    echo "uninstall is macOS launchd only." >&2
+    exit 1
+  fi
+  if launchd_loaded; then
+    launchctl bootout "gui/$(id -u)/${LABEL}" || true
+  fi
+  rm -f "$PLIST"
+  echo "uninstalled  $LABEL (sidecar is stopped; it will not start at login)"
+}
+
+usage() {
+  cat <<EOF
+Usage: $0 <start|stop|restart|status|logs|install|uninstall>
+
+  start       run in the background (survives closing Cursor)
+  stop        stop it
+  restart     stop, then start
+  status      pid / port / URL hint
+  logs        tail logs/sidecar.log
+  install     also start at login (macOS launchd)
+  uninstall   remove login start
+EOF
+}
+
+case "${1:-}" in
+  start) cmd_start ;;
+  stop) cmd_stop ;;
+  restart) cmd_restart ;;
+  status) cmd_status ;;
+  logs) cmd_logs ;;
+  install) cmd_install ;;
+  uninstall) cmd_uninstall ;;
+  *) usage >&2; exit 2 ;;
+esac
