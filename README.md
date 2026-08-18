@@ -13,7 +13,7 @@ Meta glasses  --Bluetooth HFP-->  this Android app  --glasses protocol WS-->  si
 
 The glasses do not run this app. The phone does not speak OpenClaw, Hermes, or any other harness protocol. You paste a **WebSocket URL** and a **token** into Settings. The harness is responsible for making that URL reachable from the phone (private network, TLS, etc.) without exposing the agent’s native port.
 
-**Android only** for now. Build in Android Studio or with `./gradlew assembleDebug` and sideload the APK. iOS is a [roadmap item](docs/ios-roadmap.md).
+**Android only** for now. There is **no prebuilt APK** in this repo and none on GitHub Releases or the Play Store. You clone, build, and sideload **your own** APK (Android Studio or `./gradlew assembleDebug`). iOS is a [roadmap item](docs/ios-roadmap.md).
 
 This repo pins **Meta Wearables DAT 0.9.0** (`mwdat-core` + `mwdat-camera`). Voice works over Bluetooth Hands-Free even when the DAT SDK is not registered. Camera uses `Wearables.createSession` → wait for `STARTED` → `addCamera()` / `Camera.stream`. Sessions fail closed unless the glasses HFP microphone is actually routed (or you enable **Phone mic (debug)** in Settings).
 

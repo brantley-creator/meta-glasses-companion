@@ -1,5 +1,7 @@
 # Getting started (Android)
 
+There is **no downloadable APK**. This repo is source only — you build and sideload your own. That is on purpose: empty WebSocket defaults, your signing key, your Meta credentials if you need camera.
+
 You need a **physical Android phone** (API 31+) and, for glasses audio, **physical Meta glasses**. Emulators cannot exercise Bluetooth HFP.
 
 ## Prerequisites
@@ -45,6 +47,8 @@ MWDAT_CLIENT_TOKEN=...
 Never commit those values.
 
 ## 3. Build and sideload
+
+This produces the APK. Nothing in the tree is already an installable app.
 
 Android Studio: **File → Open** this repo, wait for Gradle sync, **Run**.
 
